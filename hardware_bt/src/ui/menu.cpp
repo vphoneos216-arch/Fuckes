@@ -599,7 +599,7 @@ namespace ui::menu {
             cfg::aim::target_position = (int)bone_f;
             changed = true;
         }
-        ImGui::TextDisabled("  Applies to Aimbot only -- Collider and Bullet Track always lock the head.");
+        ImGui::TextDisabled("  Applies to Aimbot only -- Collider and Bullet Track always use the head collider.");
 
         ImGui::Spacing();
         wc::Checkbox("Ignore Knocked", &cfg::aim::target_knocked);

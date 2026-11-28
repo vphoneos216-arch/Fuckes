@@ -241,7 +241,7 @@ class Controller {
             target_wait(settings,pid,base,status,"Invalid ray direction");return;
         }
 
-        // Collider (HWBPY) direction: this register write lands inside
+        // Bullet Track direction: this register write lands inside
         // the game's raycast itself at the exact instant it executes --
         // there is no bullet travel time to lead for, and no safe way to
         // extrapolate it further either. Any velocity-based prediction,
@@ -254,19 +254,19 @@ class Controller {
         // sampled head-bone world position every single poll (no lead, no
         // velocity term at all) -- the data thread already resamples this
         // every ~2ms, so the value is never more than one poll old, and
-        // it is never shifted away from where the head actually is. Y
-        // always targets the real head bone (not settings.bone, which
-        // only affects X). If this frame's explicit head read failed
+        // it is never shifted away from where the head actually is. It
+        // always targets the real head collider (not settings.bone, which
+        // only affects Aimbot). If this frame's explicit head read failed
         // (best-effort, same as the skeleton bones), use the already-
         // selected bone point rather than skip the write outright -- still
         // the same single breakpoint-based path, no alternate aiming
         // method.
         const bool haveHead = finite(headWorld) && headWorld != Vector3::Zero();
         const Vector3 target_y = haveHead ? headWorld : world;
-        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid silent-collider target");return;}
+        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid bullet-track target");return;}
         std::array<float,3> dir_y{};
         if(!bp_capture::direction_between({origin.x,origin.y,origin.z},{target_y.x,target_y.y,target_y.z},dir_y)){
-            target_wait(settings,pid,base,status,"Invalid silent-collider ray direction");return;
+            target_wait(settings,pid,base,status,"Invalid bullet-track ray direction");return;
         }
 
         // Camera origin anchor: in third-person view, using the true camera origin
@@ -276,8 +276,16 @@ class Controller {
         if (finite(camPos) && camPos != Vector3::Zero()) {
             quat_origin = camPos;
         }
+        // Collider owns the aim target when it is on: the rotation is
+        // pointed straight at the head collider with no lead term at all,
+        // so the gun itself ends up on the head and the bullet needs no
+        // redirection to get there. Aimbot keeps the led bone point.
+        const bool collider_aim = settings.y;
+        const std::array<float,3> quat_target = collider_aim
+            ? std::array<float,3>{target_y.x,target_y.y,target_y.z}
+            : lead;
         std::array<float,3> quat_dir = dir;
-        bp_capture::direction_between({quat_origin.x,quat_origin.y,quat_origin.z},lead,quat_dir);
+        bp_capture::direction_between({quat_origin.x,quat_origin.y,quat_origin.z},quat_target,quat_dir);
 
         auto quat_raw=Quaternion::Normalize(Quaternion::LookRotation(Vector3(quat_dir[0],quat_dir[1],quat_dir[2])));
         if(!std::isfinite(quat_raw.x)||!std::isfinite(quat_raw.y)||!std::isfinite(quat_raw.z)||!std::isfinite(quat_raw.w)){
@@ -301,7 +309,16 @@ class Controller {
         static uint64_t s_smooth_target = 0;
         static bool s_smooth_init = false;
 
-        if (!s_smooth_init || enemy != s_smooth_target) {
+        // Collider must land exactly on the collider, so it takes the raw
+        // rotation: a smoothed quaternion trails the head by design, and
+        // whatever it trails by is exactly how far off the head the shot
+        // lands. Aimbot keeps the filter -- it is a visible camera move
+        // and jitter there is worse than a few milliseconds of lag.
+        if (collider_aim) {
+            s_smooth_quat = quat_raw;
+            s_smooth_target = enemy;
+            s_smooth_init = true;
+        } else if (!s_smooth_init || enemy != s_smooth_target) {
             s_smooth_quat = quat_raw;
             s_smooth_target = enemy;
             s_smooth_init = true;
