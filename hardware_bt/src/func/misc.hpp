@@ -1,5 +1,5 @@
 #pragma once
-// Misc tab: No Reload (UI label "Brutal BT"), No Recoil, Ghost Hack --
+// Misc tab: No Reload, No Recoil, Ghost Hack --
 // ported from the working InvisibleX hook.h (see jni/src/Scarecrow/
 // hook.h, "Ghost + NoRecoil + NoReload -- exact port from working
 // hook.h"), using the SAME offsets Hardware_bt's own Offsets.h already
@@ -26,7 +26,7 @@
 namespace misc {
 
 struct Settings {
-    bool no_reload  = false; // UI label: "Brutal BT"
+    bool no_reload  = false;
     bool no_recoil  = false;
     bool ghost_hack = false;
     bool ghost_float = false; // show a floating on-screen Ghost Hack badge

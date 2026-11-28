@@ -11,19 +11,13 @@ struct Settings {
     // fire_check is always on now -- it only gates Aimbot's (X) rotation
     // write, has no menu toggle, and defaults true with no way to turn it
     // off (see hwbp_aim.hpp's step(), per-point loop).
-    // x  = Aimbot        -> rotation write, aims at settings.bone with lead
-    // y  = Collider      -> rotation write too, but aimed straight at the
-    //                       head COLLIDER with no lead. Rotation only: it
-    //                       never touches the raycast, so bullets are not
-    //                       redirected at all -- the gun is simply pointed
-    //                       at the head collider and the shot goes where
-    //                       the gun points.
-    // bt = Bullet Track  -> raycast direction write. This is the one that
-    //                       actually redirects the bullet, and it does not
-    //                       move the aim.
-    // x and y share the single rotation breakpoint, so they cannot both
-    // drive it; y wins the aim target when both are on (see step()).
-    bool x=false, y=false, bt=false, fire_check=true, draw_fov=true;
+    // x = Aimbot          -> rotation write (quaternion), aims at
+    //                        settings.bone with lead and smoothing.
+    // y = Silent Collider -> raycast direction write. Redirects the shot
+    //                        onto the head collider at the instant the
+    //                        game's own raycast runs; does not move the
+    //                        aim. One breakpoint each, so both can be on.
+    bool x=false, y=false, fire_check=true, draw_fov=true;
     int x_option=0, y_option=0, bone=0;
     float fov=200, range=250, lead_ms=16;
 };
@@ -108,25 +102,20 @@ public:
         previous_=p;sequence_=sequence;sampled_=sampled;return velocity_;
     }
 };
-// Two distinct breakpoints, one per mechanism, so Collider and Bullet
-// Track are genuinely different things and never both redirect:
-//   - the rotation site (quaternion write) serves Aimbot AND Collider
-//   - the raycast site serves Bullet Track alone
-// That is at most 2 points, which is exactly the slot budget, so every
-// combination fits -- nothing is ever silently dropped.
+// One breakpoint per mechanism: the rotation site for Aimbot, the
+// raycast site for Silent Collider. At most 2 points, which is exactly
+// the slot budget, so both features can run together.
 inline std::array<Point,2> plan(const Settings& settings, unsigned& count) {
     std::array<Point,2> points{}; count=0;
-    if((settings.x||settings.y) && count<2)
+    if(settings.x && count<2)
         points[count++]={settings.x_option==0 ? 0x7014464ULL : 0x7014510ULL,true};
-    // Bullet Track keeps the raycast site that has been working all along
-    // (the old Opt A RVA), not the alternate one.
-    if(settings.bt && count<2) points[count++]={0x7C5405CULL,false};
+    // Silent Collider keeps the raycast site that has been working all
+    // along (the old Opt A RVA), not the alternate one.
+    if(settings.y && count<2) points[count++]={0x7C5405CULL,false};
     return points;
 }
 inline bool same_plan(const Settings& a,const Settings& b) {
-    // Toggling between Aimbot and Collider keeps the same point armed --
-    // only the aim target changes -- so that must not force a re-arm.
-    return (a.x||a.y)==(b.x||b.y) && a.bt==b.bt && ((!a.x&&!a.y)||a.x_option==b.x_option);
+    return a.x==b.x && a.y==b.y && (!a.x||a.x_option==b.x_option);
 }
 inline bool fresh(double now,double sample) {
     // Back to 0.12s. I tightened this to 0.04 last change and that was

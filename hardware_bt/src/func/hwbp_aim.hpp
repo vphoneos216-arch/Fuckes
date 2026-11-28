@@ -11,7 +11,7 @@ namespace hwbp_aim {
 // misc.hpp's No Recoil (invMgr -> activeItem -> wcomp -> NoRecoil
 // float), duplicated here (not shared/called across files) so Bullet
 // Track's own correctness doesn't depend on whatever state the Misc
-// tab's separate No Recoil toggle happens to be in. Collider (Y)
+// tab's separate No Recoil toggle happens to be in. Silent Collider (Y)
 // computes one aim direction per poll and writes it once; the game's
 // own recoil pattern then nudges the ACTUAL fired shot away from that
 // exact direction on every following round in a burst (climbing
@@ -80,7 +80,7 @@ class Controller {
     static double seconds(std::chrono::steady_clock::time_point at){return std::chrono::duration<double>(at.time_since_epoch()).count();}
     // headWorld is an extra out-param: the SAME selected enemy's actual
     // head-bone world position, independent of settings.bone (which only
-    // decides the X/aimbot aim point and FOV/lock radius). Collider
+    // decides the X/aimbot aim point and FOV/lock radius). Silent Collider
     // (HWBPY) always redirects onto the real head bone -- see step() --
     // regardless of what body part the operator picked for X.
     uint64_t select(const Settings& settings,Vector3& world,Vector3& headWorld,data::TouchFrame& frame,Status& status) {
@@ -98,7 +98,7 @@ class Controller {
             if(!finite(screen)||screen.x<1||screen.y<1||screen.x>=g_sw||screen.y>=g_sh)continue;
             const float radius=std::hypot(screen.x-g_sw*0.5f,screen.y-g_sh*0.5f);
             if(radius>settings.fov)continue;
-            // Collider's aim point: the head COLLIDER node when
+            // Silent Collider's aim point: the head COLLIDER node when
             // this frame read it, the head bone otherwise. The collider
             // is the volume the game's own raycast resolves against; the
             // bone pivot sits at the skull/neck joint, which is close
@@ -175,8 +175,8 @@ class Controller {
     }
     void step(const Settings& settings,Status& status) {
         status.fire_address=0;status.fire_read_ok=false;status.fire_value=0;
-        status.x=settings.x?"Waiting":"OFF";status.y=(settings.y||settings.bt)?"Waiting":"OFF";
-        if(!settings.x&&!settings.y&&!settings.bt){disarm(status);status.text=armed_?status.text:"OFF";status.x=status.y="OFF";locked_=0;motion_.reset();return;}
+        status.x=settings.x?"Waiting":"OFF";status.y=settings.y?"Waiting":"OFF";
+        if(!settings.x&&!settings.y){disarm(status);status.text=armed_?status.text:"OFF";status.x=status.y="OFF";locked_=0;motion_.reset();return;}
         if(!driver||!driver->supports_aim_breakpoints()){
             pause(status,"HWBP X/Y requires compatible Paradise, TWT or NB9");return;
         }
@@ -193,13 +193,13 @@ class Controller {
         if(pid<=0||!base||!data::inMatch.load()||!bp_capture::valid_pointer(local)||cfg::aim::visible_enabled){
             pause(status,"Waiting for local player (legacy HWBP must be off)");locked_=0;motion_.reset();return;
         }
-        // Collider forces its own weapon recoil to zero every poll
+        // Silent Collider forces its own weapon recoil to zero every poll
         // while Y is on, regardless of the Misc tab's separate No Recoil
         // toggle -- see force_zero_weapon_recoil() above for why.
-        if(settings.y||settings.bt) force_zero_weapon_recoil(local);
+        if(settings.y) force_zero_weapon_recoil(local);
         // Fire Check applies to Aimbot's (X) rotation write only now, and
         // only gates that one point's write further down in the per-point
-        // loop. It must NOT gate target selection or Collider (Y) at
+        // loop. It must NOT gate target selection or Silent Collider (Y) at
         // all: Y needs its register kept continuously fresh with the
         // correct head direction so that whenever the game's own raycast
         // actually executes -- whether that's a real fired shot or the
@@ -241,7 +241,7 @@ class Controller {
             target_wait(settings,pid,base,status,"Invalid ray direction");return;
         }
 
-        // Bullet Track direction: this register write lands inside
+        // Silent Collider direction: this register write lands inside
         // the game's raycast itself at the exact instant it executes --
         // there is no bullet travel time to lead for, and no safe way to
         // extrapolate it further either. Any velocity-based prediction,
@@ -263,10 +263,10 @@ class Controller {
         // method.
         const bool haveHead = finite(headWorld) && headWorld != Vector3::Zero();
         const Vector3 target_y = haveHead ? headWorld : world;
-        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid bullet-track target");return;}
+        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid silent-collider target");return;}
         std::array<float,3> dir_y{};
         if(!bp_capture::direction_between({origin.x,origin.y,origin.z},{target_y.x,target_y.y,target_y.z},dir_y)){
-            target_wait(settings,pid,base,status,"Invalid bullet-track ray direction");return;
+            target_wait(settings,pid,base,status,"Invalid silent-collider ray direction");return;
         }
 
         // Camera origin anchor: in third-person view, using the true camera origin
@@ -276,16 +276,8 @@ class Controller {
         if (finite(camPos) && camPos != Vector3::Zero()) {
             quat_origin = camPos;
         }
-        // Collider owns the aim target when it is on: the rotation is
-        // pointed straight at the head collider with no lead term at all,
-        // so the gun itself ends up on the head and the bullet needs no
-        // redirection to get there. Aimbot keeps the led bone point.
-        const bool collider_aim = settings.y;
-        const std::array<float,3> quat_target = collider_aim
-            ? std::array<float,3>{target_y.x,target_y.y,target_y.z}
-            : lead;
         std::array<float,3> quat_dir = dir;
-        bp_capture::direction_between({quat_origin.x,quat_origin.y,quat_origin.z},quat_target,quat_dir);
+        bp_capture::direction_between({quat_origin.x,quat_origin.y,quat_origin.z},lead,quat_dir);
 
         auto quat_raw=Quaternion::Normalize(Quaternion::LookRotation(Vector3(quat_dir[0],quat_dir[1],quat_dir[2])));
         if(!std::isfinite(quat_raw.x)||!std::isfinite(quat_raw.y)||!std::isfinite(quat_raw.z)||!std::isfinite(quat_raw.w)){
@@ -309,16 +301,7 @@ class Controller {
         static uint64_t s_smooth_target = 0;
         static bool s_smooth_init = false;
 
-        // Collider must land exactly on the collider, so it takes the raw
-        // rotation: a smoothed quaternion trails the head by design, and
-        // whatever it trails by is exactly how far off the head the shot
-        // lands. Aimbot keeps the filter -- it is a visible camera move
-        // and jitter there is worse than a few milliseconds of lag.
-        if (collider_aim) {
-            s_smooth_quat = quat_raw;
-            s_smooth_target = enemy;
-            s_smooth_init = true;
-        } else if (!s_smooth_init || enemy != s_smooth_target) {
+        if (!s_smooth_init || enemy != s_smooth_target) {
             s_smooth_quat = quat_raw;
             s_smooth_target = enemy;
             s_smooth_init = true;
@@ -341,7 +324,7 @@ class Controller {
 
         if(!ensure_capture(settings,pid,base,status))return;
         status.target=enemy;status.origin=origin;status.target_point=target;status.velocity={velocity[0],velocity[1],velocity[2]};
-        status.text="Active";status.x=settings.x?"Waiting for hit":"OFF";status.y=(settings.y||settings.bt)?"Waiting for hit":"OFF";
+        status.text="Active";status.x=settings.x?"Waiting for hit":"OFF";status.y=settings.y?"Waiting for hit":"OFF";
 
         for(unsigned point=0;point<count_;++point){
             paradise_bp_record record{};bool available=false;uint64_t hits=0;
@@ -373,7 +356,7 @@ class Controller {
                 // miss -- leaving a stale rotation armed would fight the
                 // player's own camera.
                 //
-                // Y (Collider) is NOT. The record being matched here
+                // Y (Silent Collider) is NOT. The record being matched here
                 // is a captured snapshot that can lag the live game by up
                 // to the driver's probe interval, so a miss does not mean
                 // "our breakpoint is wrong", it usually means "no fresh
@@ -434,7 +417,7 @@ class Controller {
             }
             // Fire Check gates Aimbot's (X) rotation write only, and is
             // always on (no menu toggle, no off state) -- see Settings.
-            // Collider (Y) is never gated on the firing byte: skipping
+            // Silent Collider (Y) is never gated on the firing byte: skipping
             // just this one point's write, instead of returning out of the
             // whole loop, is what lets Y's point below still run on every
             // single poll regardless of X's firing state.
@@ -505,8 +488,8 @@ public:
         if(driver)text+=driver->connection_diagnostics();
         if(driver)text+=driver->breakpoint_diagnostics();
         if(driver&&!driver->breakpoint_has_total_hits())text+="NB9: X_hits/Y_hits show retained records, not lifetime totals. S/Q snapshots are unavailable.\n";
-        text+=bp_capture::State::format("Aimbot=%s option=%c | Collider=%s | Bullet Track=%s | Fire Check=%s\nFOV=%.1f range=%.1f lead_ms=%.1f\n",
-            settings.x?"ON":"OFF",settings.x_option?'B':'A',settings.y?"ON":"OFF",settings.bt?"ON":"OFF",
+        text+=bp_capture::State::format("Aimbot=%s option=%c | Silent Collider=%s | Fire Check=%s\nFOV=%.1f range=%.1f lead_ms=%.1f\n",
+            settings.x?"ON":"OFF",settings.x_option?'B':'A',settings.y?"ON":"OFF",
             settings.fire_check?"ON":"OFF",settings.fov,settings.range,settings.lead_ms);
         text+=status.text+"\nX: "+status.x+"\nY: "+status.y+"\n";
         if(settings.fire_check)text+=bp_capture::State::format("Fire sample: address=0x%llx read_ok=%d raw_byte=%u (client sampled)\n",(unsigned long long)status.fire_address,status.fire_read_ok,unsigned(status.fire_value));

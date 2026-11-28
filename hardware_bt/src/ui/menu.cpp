@@ -570,8 +570,7 @@ namespace ui::menu {
         // keep whatever they were last set to (default: Opt A / RVA set
         // A), so the breakpoint engine's behavior doesn't change.
         changed |= wc::Checkbox("Aimbot", &settings.x);
-        changed |= wc::Checkbox("Collider", &settings.y);
-        changed |= wc::Checkbox("Bullet Track", &settings.bt);
+        changed |= wc::Checkbox("Silent Collider", &settings.y);
 
         // Fire Check toggle removed -- it's Aimbot (X) only now, and
         // stays on by default with no way to turn it off from the menu
@@ -599,7 +598,7 @@ namespace ui::menu {
             cfg::aim::target_position = (int)bone_f;
             changed = true;
         }
-        ImGui::TextDisabled("  Applies to Aimbot only -- Collider and Bullet Track always use the head collider.");
+        ImGui::TextDisabled("  Applies to Aimbot only -- Silent Collider always uses the head collider.");
 
         ImGui::Spacing();
         wc::Checkbox("Ignore Knocked", &cfg::aim::target_knocked);
@@ -634,7 +633,7 @@ namespace ui::menu {
 
     }
 
-    // Misc -- No Reload (shown as "Brutal BT"), No Recoil, Ghost Hack,
+    // Misc -- No Reload, No Recoil, Ghost Hack,
     // ported from hook.h's own IxUpdateNoReload/IxUpdateNoRecoil/
     // IxUpdateGhost using Hardware_bt's own already-verified offsets
     // (see func/misc.hpp). Ghost Hack Float is hook.h's "floating icon"
@@ -647,8 +646,7 @@ namespace ui::menu {
         auto settings = engine.settings();
         bool changed = false;
 
-        changed |= wc::Checkbox("Brutal BT", &settings.no_reload);
-        ImGui::TextDisabled("  (No Reload)");
+        changed |= wc::Checkbox("No Reload", &settings.no_reload);
         ImGui::Spacing();
 
         changed |= wc::Checkbox("No Recoil", &settings.no_recoil);
@@ -891,7 +889,7 @@ namespace ui::menu {
 
     void render() {
         const auto hwSettings = hwbp_aim::controller().settings();
-        if (hwSettings.draw_fov && (hwSettings.x || hwSettings.y || hwSettings.bt)) {
+        if (hwSettings.draw_fov && (hwSettings.x || hwSettings.y)) {
             ImGui::GetBackgroundDrawList()->AddCircle(
                 ImVec2(g_sw * 0.5f, g_sh * 0.5f), hwSettings.fov,
                 IM_COL32(0, 195, 255, 180), 96, 1.5f);
