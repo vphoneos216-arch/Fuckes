@@ -70,6 +70,13 @@ inline Vector3 GetNodePosition(uint64_t nodeTransform) {
 
 inline uint64_t GetPlayerHeadTF(uint64_t player) { return rpm<uint64_t>(player + Offsets::Head); }
 inline uint64_t GetPlayerSpineTF(uint64_t player) { return rpm<uint64_t>(player + Offsets::Spine); }
+// Head COLLIDER node, not the head bone. Offsets::HedColider (0x740) is
+// already in the verified MAX INDIA profile but was unused until now.
+// The head bone's pivot sits at the skull/neck joint, so a ray aimed
+// exactly at it can resolve against the neck/collar volume instead of
+// the head -- this node is the hit volume itself, which is what Silent
+// Collider wants to redirect onto.
+inline uint64_t GetPlayerHeadColliderTF(uint64_t player) { return rpm<uint64_t>(player + Offsets::HedColider); }
 inline uint64_t GetPlayerPeTF  (uint64_t player) { return rpm<uint64_t>(player + Offsets::Feet); }
 // Generic bone transform read -- same one-line pattern as the three
 // above, just parameterized on the offset, for the rest of the

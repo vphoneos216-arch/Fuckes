@@ -11,7 +11,7 @@ namespace hwbp_aim {
 // misc.hpp's No Recoil (invMgr -> activeItem -> wcomp -> NoRecoil
 // float), duplicated here (not shared/called across files) so Bullet
 // Track's own correctness doesn't depend on whatever state the Misc
-// tab's separate No Recoil toggle happens to be in. Bullet Track (Y)
+// tab's separate No Recoil toggle happens to be in. Silent Collider (Y)
 // computes one aim direction per poll and writes it once; the game's
 // own recoil pattern then nudges the ACTUAL fired shot away from that
 // exact direction on every following round in a burst (climbing
@@ -80,7 +80,7 @@ class Controller {
     static double seconds(std::chrono::steady_clock::time_point at){return std::chrono::duration<double>(at.time_since_epoch()).count();}
     // headWorld is an extra out-param: the SAME selected enemy's actual
     // head-bone world position, independent of settings.bone (which only
-    // decides the X/aimbot aim point and FOV/lock radius). Bullet Track
+    // decides the X/aimbot aim point and FOV/lock radius). Silent Collider
     // (HWBPY) always redirects onto the real head bone -- see step() --
     // regardless of what body part the operator picked for X.
     uint64_t select(const Settings& settings,Vector3& world,Vector3& headWorld,data::TouchFrame& frame,Status& status) {
@@ -98,8 +98,16 @@ class Controller {
             if(!finite(screen)||screen.x<1||screen.y<1||screen.x>=g_sw||screen.y>=g_sh)continue;
             const float radius=std::hypot(screen.x-g_sw*0.5f,screen.y-g_sh*0.5f);
             if(radius>settings.fov)continue;
-            if(player.addr==locked_){eligible=true;locked_world=point;locked_radius=radius;locked_head=player.headWorld;}
-            if(radius<best_radius){best=player.addr;best_radius=radius;world=point;headWorld=player.headWorld;}
+            // Silent Collider's aim point: the head COLLIDER node when
+            // this frame read it, the head bone otherwise. The collider
+            // is the volume the game's own raycast resolves against; the
+            // bone pivot sits at the skull/neck joint, which is close
+            // enough to the neck/collar volume that an exact hit on it
+            // can register as a body hit instead of a head hit.
+            const Vector3 aimHead=(finite(player.headColliderWorld)&&player.headColliderWorld!=Vector3::Zero())
+                ?player.headColliderWorld:player.headWorld;
+            if(player.addr==locked_){eligible=true;locked_world=point;locked_radius=radius;locked_head=aimHead;}
+            if(radius<best_radius){best=player.addr;best_radius=radius;world=point;headWorld=aimHead;}
         }
         if(eligible&&retain_target(locked_radius,best_radius)){world=locked_world;headWorld=locked_head;return locked_;}
         if(!best)status.text="Waiting for target in FOV";
@@ -185,13 +193,13 @@ class Controller {
         if(pid<=0||!base||!data::inMatch.load()||!bp_capture::valid_pointer(local)||cfg::aim::visible_enabled){
             pause(status,"Waiting for local player (legacy HWBP must be off)");locked_=0;motion_.reset();return;
         }
-        // Bullet Track forces its own weapon recoil to zero every poll
+        // Silent Collider forces its own weapon recoil to zero every poll
         // while Y is on, regardless of the Misc tab's separate No Recoil
         // toggle -- see force_zero_weapon_recoil() above for why.
         if(settings.y) force_zero_weapon_recoil(local);
         // Fire Check applies to Aimbot's (X) rotation write only now, and
         // only gates that one point's write further down in the per-point
-        // loop. It must NOT gate target selection or Bullet Track (Y) at
+        // loop. It must NOT gate target selection or Silent Collider (Y) at
         // all: Y needs its register kept continuously fresh with the
         // correct head direction so that whenever the game's own raycast
         // actually executes -- whether that's a real fired shot or the
@@ -233,7 +241,7 @@ class Controller {
             target_wait(settings,pid,base,status,"Invalid ray direction");return;
         }
 
-        // Bullet Track (HWBPY) direction: this register write lands inside
+        // Silent Collider (HWBPY) direction: this register write lands inside
         // the game's raycast itself at the exact instant it executes --
         // there is no bullet travel time to lead for, and no safe way to
         // extrapolate it further either. Any velocity-based prediction,
@@ -255,10 +263,10 @@ class Controller {
         // method.
         const bool haveHead = finite(headWorld) && headWorld != Vector3::Zero();
         const Vector3 target_y = haveHead ? headWorld : world;
-        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid bullet-track target");return;}
+        if(!finite(target_y)||target_y==Vector3::Zero()){target_wait(settings,pid,base,status,"Invalid silent-collider target");return;}
         std::array<float,3> dir_y{};
         if(!bp_capture::direction_between({origin.x,origin.y,origin.z},{target_y.x,target_y.y,target_y.z},dir_y)){
-            target_wait(settings,pid,base,status,"Invalid bullet-track ray direction");return;
+            target_wait(settings,pid,base,status,"Invalid silent-collider ray direction");return;
         }
 
         // Camera origin anchor: in third-person view, using the true camera origin
@@ -348,7 +356,7 @@ class Controller {
                 // miss -- leaving a stale rotation armed would fight the
                 // player's own camera.
                 //
-                // Y (Bullet Track) is NOT. The record being matched here
+                // Y (Silent Collider) is NOT. The record being matched here
                 // is a captured snapshot that can lag the live game by up
                 // to the driver's probe interval, so a miss does not mean
                 // "our breakpoint is wrong", it usually means "no fresh
@@ -409,7 +417,7 @@ class Controller {
             }
             // Fire Check gates Aimbot's (X) rotation write only, and is
             // always on (no menu toggle, no off state) -- see Settings.
-            // Bullet Track (Y) is never gated on the firing byte: skipping
+            // Silent Collider (Y) is never gated on the firing byte: skipping
             // just this one point's write, instead of returning out of the
             // whole loop, is what lets Y's point below still run on every
             // single poll regardless of X's firing state.

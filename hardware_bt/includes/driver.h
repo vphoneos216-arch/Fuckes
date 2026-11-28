@@ -30,6 +30,7 @@
 #include <shared_mutex>
 #include <atomic>
 #include "driver_selection.hpp"
+#include "ditpro.hpp"
 #include "module_maps.hpp"
 #include "elf_module_resolver.hpp"
 #include "native_memory_ops.hpp"
@@ -217,6 +218,8 @@ private:
     std::unique_ptr<wind_backend::c_wind> wind;
     std::unique_ptr<nb9::Driver> nb9_driver;
     bool nb9_connected = false;
+    std::unique_ptr<ditpro::Driver> ditpro_driver;
+    bool ditpro_connected = false;
     bool paradise_connected = false;
     int twt_fd = -1;         // TWT driver fd
     pid_t pid = -1;
@@ -952,6 +955,26 @@ public:
             native_self_test_stage_=stage;
             std::fprintf(stderr,"NB9 self-test: %s | ok=%d errno=%d\n",stage.c_str(),nb9_connected,pages_error);
             if(!nb9_connected)std::exit(EXIT_FAILURE);
+        } else if (selected_driver_ == 7) {
+            ditpro_driver = std::make_unique<ditpro::Driver>();
+            if(!ditpro_driver->connect()){
+                std::fprintf(stderr,"\033[41m\033[37m[!] DitPro/dits driver not present (VERSION probe failed). Is the module flashed?\033[0m\n");
+                std::exit(EXIT_FAILURE);
+            }
+            // Same self-test shape as the other backends: read our own
+            // scratch word back, then write it, through the driver.
+            const pid_t self=getpid();
+            volatile uint64_t scratch=0x44495450524f4631ULL;
+            uint64_t actual=0;const uint64_t replacement=scratch^0x1234ULL;
+            errno=0;
+            const bool read_ok=ditpro_driver->read(self,reinterpret_cast<uintptr_t>(&scratch),&actual,sizeof(actual))&&actual==scratch;
+            const bool write_ok=read_ok&&ditpro_driver->write(self,reinterpret_cast<uintptr_t>(&scratch),&replacement,sizeof(replacement))&&scratch==replacement;
+            const int error=errno;
+            ditpro_connected=read_ok&&write_ok;
+            std::fprintf(stderr,"DitPro self-test: flavour=%s version=%u read=%d write=%d errno=%d (%s)\n",
+                ditpro_driver->flavour(),ditpro_driver->version(),read_ok,write_ok,error,strerror(error));
+            if(!ditpro_connected)std::exit(EXIT_FAILURE);
+            TB_DEBUG_PRINTF("\033[42m\033[37m[+] DitPro connected (%s, version %u)\033[0m\n",ditpro_driver->flavour(),ditpro_driver->version());
         } else {
             std::fprintf(stderr, "\033[41m\033[37mInvalid option!\033[0m\n");
             exit(0);
@@ -986,6 +1009,7 @@ public:
             case 4:return twt_fd>=0;
             case 5:return wind && wind->ok();
             case 6:return nb9_connected;
+            case 7:return ditpro_connected;
             default:return false;
         }
     }
@@ -1063,6 +1087,8 @@ public:
         } else if (selected_driver_ == 6) {
             errno=0;const bool ok=nb9_connected && nb9_driver && nb9_driver->read(addr,buffer,size);const int error=errno;
             return native_io_result(false,ok,addr,size,error);
+        } else if (selected_driver_ == 7) {
+            return ditpro_connected && ditpro_driver && ditpro_driver->read(this->pid,addr,buffer,size);
         }
         return false;
     }
@@ -1083,6 +1109,8 @@ public:
         } else if (selected_driver_ == 6) {
             errno=0;const bool ok=nb9_connected && nb9_driver && nb9_driver->write(addr,buffer,size);const int error=errno;
             return native_io_result(true,ok,addr,size,error);
+        } else if (selected_driver_ == 7) {
+            return ditpro_connected && ditpro_driver && ditpro_driver->write(this->pid,addr,buffer,size);
         }
         return false;
     }
@@ -1199,6 +1227,12 @@ public:
         if (selected_driver_ == 6 && nb9_connected && nb9_driver) {
             return parse_maps_module_base(name);
         }
+        if (selected_driver_ == 7 && ditpro_connected && ditpro_driver) {
+            // DitPro resolves modules in-kernel; fall back to /proc/maps
+            // parsing only if it reports nothing for this name.
+            if(const uintptr_t base=ditpro_driver->module_base(this->pid,name))return base;
+            return parse_maps_module_base(name);
+        }
         return 0;
     }
 
@@ -1214,6 +1248,9 @@ public:
             if (found > 0) return found;
         } else if (selected_driver_ == 4) {
             pid_t p = twt_get_pid(name);
+            if (p > 0 && process_name_matches(p,name)) return p;
+        } else if (selected_driver_ == 7 && ditpro_connected && ditpro_driver) {
+            const pid_t p = ditpro_driver->find_pid(name);
             if (p > 0 && process_name_matches(p,name)) return p;
         }
 

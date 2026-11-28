@@ -12,7 +12,7 @@
 // These three are continuous poll-and-write patches (same as hook.h's
 // own IxUpdateGhost/IxUpdateNoRecoil/IxUpdateNoReload), not hardware-
 // breakpoint redirects -- that "breakpoint only, no fallback" rule is
-// specific to Bullet Track's hit redirection, not these simple memory
+// specific to Silent Collider's hit redirection, not these simple memory
 // patches, same as hook.h itself does not breakpoint them either.
 #include "../other/memory.hpp"
 #include "../game/Offsets.h"

@@ -601,7 +601,6 @@ namespace ui::menu {
         wc::title("HWBP Silent Aim Engine");
         auto& engine = hwbp_aim::controller();
         auto settings = engine.settings();
-        const auto status = engine.status();
         bool changed = false;
 
         // Opt A/Opt B pickers removed from the UI (pure declutter); the
@@ -609,10 +608,7 @@ namespace ui::menu {
         // keep whatever they were last set to (default: Opt A / RVA set
         // A), so the breakpoint engine's behavior doesn't change.
         changed |= wc::Checkbox("Aimbot", &settings.x);
-        ImGui::TextDisabled("  Status Aimbot: %s", status.x.c_str());
-
-        changed |= wc::Checkbox("Bullet Track", &settings.y);
-        ImGui::TextDisabled("  Status Bullet Track: %s", status.y.c_str());
+        changed |= wc::Checkbox("Silent Collider", &settings.y);
 
         // Fire Check toggle removed -- it's Aimbot (X) only now, and
         // stays on by default with no way to turn it off from the menu
@@ -629,7 +625,6 @@ namespace ui::menu {
         wc::title("Target Selection & Diagnostics");
         auto& engine = hwbp_aim::controller();
         auto settings = engine.settings();
-        const auto status = engine.status();
         bool changed = false;
 
         ImGui::Text("Target Bone:");
@@ -641,19 +636,12 @@ namespace ui::menu {
             cfg::aim::target_position = (int)bone_f;
             changed = true;
         }
-        ImGui::TextDisabled("  Applies to Aimbot only -- Bullet Track always locks the head.");
+        ImGui::TextDisabled("  Applies to Aimbot only -- Silent Collider always locks the head.");
 
         ImGui::Spacing();
         wc::Checkbox("Ignore Knocked", &cfg::aim::target_knocked);
         ImGui::SameLine();
         wc::Checkbox("Scope Safeguard", &cfg::aim::scope_safeguard);
-
-        ImGui::Spacing();
-        ImGui::TextDisabled("Engine Status: %s", status.text.c_str());
-        ImGui::Text(driver && !driver->breakpoint_has_total_hits()
-                    ? "Records: Aimbot=%llu | Bullet Track=%llu"
-                    : "Hits: Aimbot=%llu | Bullet Track=%llu",
-                    (unsigned long long)status.x_hits, (unsigned long long)status.y_hits);
 
         static std::string saved_report;
         if (wc::button("Save Report", ImVec2(150, 40))) {
@@ -676,8 +664,6 @@ namespace ui::menu {
         bool changed = false;
 
         changed |= wc::SliderFloat("FOV Radius (px)", &settings.fov, 30.0f, 500.0f, "%.0f px");
-        changed |= wc::SliderFloat("Target Max Range", &settings.range, 50.0f, 500.0f, "%.0f m");
-        changed |= wc::SliderFloat("Tracking Lead (ms)", &settings.lead_ms, 0.0f, 100.0f, "%.0f ms");
 
         if (changed) {
             engine.configure(settings);
@@ -696,7 +682,6 @@ namespace ui::menu {
         wc::title("Misc");
         auto& engine = misc::controller();
         auto settings = engine.settings();
-        const auto status = engine.status();
         bool changed = false;
 
         changed |= wc::Checkbox("Brutal BT", &settings.no_reload);
@@ -709,10 +694,6 @@ namespace ui::menu {
         changed |= wc::Checkbox("Ghost Hack", &settings.ghost_hack);
         changed |= wc::Checkbox("Ghost Hack Float", &settings.ghost_float);
         ImGui::TextDisabled("  Floating on-screen Ghost Hack ON/OFF badge");
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::TextDisabled("  Status: %s", status.text.c_str());
 
         if (changed) {
             engine.configure(settings);

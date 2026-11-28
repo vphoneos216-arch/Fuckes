@@ -14,6 +14,10 @@ struct PlayerData {
     Vector3  Head;        // topo do box (screen)
     Vector3  Toe;         // base do box (screen)
     Vector3  headWorld;   // world pos of head (bone::Head)
+    Vector3  headColliderWorld; // world pos of the head COLLIDER node
+                                // (bone::HedColider); Zero when that read
+                                // failed this frame -- Silent Collider
+                                // prefers it over headWorld.
     Vector3  spineWorld;  // world pos of spine (bone::Spine)
     Vector3  neckWorld;   // world pos of neck (interpolated)
     bool     isKnocked;
@@ -35,7 +39,8 @@ struct PlayerData {
 
     PlayerData()
         : addr(0), Head(Vector3::Zero()), Toe(Vector3::Zero()),
-          headWorld(Vector3::Zero()), spineWorld(Vector3::Zero()), neckWorld(Vector3::Zero()),
+          headWorld(Vector3::Zero()), headColliderWorld(Vector3::Zero()),
+          spineWorld(Vector3::Zero()), neckWorld(Vector3::Zero()),
           isKnocked(false), isVisible(false), isBot(false), distance(0.f), curHP(0), maxHP(200), weaponType(-1)
     {
         name[0] = 0;

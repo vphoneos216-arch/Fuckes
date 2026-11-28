@@ -40,27 +40,15 @@ static void DrawEnemyCounter() {
 // ============================================
 // Launch target
 // ============================================
+// MAX INDIA is the only target now, so there is nothing to ask: its
+// offsets are applied automatically at startup. The other Free Fire
+// package profiles and their offset tables were removed from
+// VersionProfiles.hpp entirely.
 static bool select_version() {
-    std::puts("\nSelect game version:");
-    for(int i=1;i<=4;++i){
-        const auto* profile=versions::Get(i);
-        std::printf("  %d) %-11s - %s  [%s]\n",i,profile->label,profile->version,profile->package);
-    }
-    char line[64];
-    while(true){
-        std::printf("Version [1-4]: ");std::fflush(stdout);
-        if(!std::fgets(line,sizeof(line),stdin)){std::puts("\nNo version selected; exiting.");return false;}
-        if(!std::strchr(line,'\n')&&!std::feof(stdin)){
-            int c;while((c=std::getchar())!='\n'&&c!=EOF){}
-            std::puts("Enter one number from 1 to 4.");continue;
-        }
-        int choice=versions::ParseChoice(line);
-        if(!choice){std::puts("Enter one number from 1 to 4.");continue;}
-        if(!versions::Apply(choice)){std::puts("Cannot apply version offsets.");return false;}
-        std::printf("Selected %s - %s\n",versions::selected->label,versions::selected->version);
-        if(TOUCHBASE_DIAGNOSTICS && choice!=1)std::puts("Missing fields reuse MAX INDIA values marked NOT VERIFIED in VersionProfiles.hpp.");
-        return true;
-    }
+    if(!versions::Apply(1)){std::puts("Cannot apply MAX INDIA offsets.");return false;}
+    std::printf("Target: %s - %s  [%s]\n",
+        versions::selected->label,versions::selected->version,versions::selected->package);
+    return true;
 }
 
 // Asked right after driver selection, same CLI prompt style as

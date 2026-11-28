@@ -16,7 +16,7 @@ private:
     // Call before target changes and while API objects still exist at shutdown.
     bool release_breakpoints() {
         bool ok = true;
-        if(selected_driver_==4 || selected_driver_==6){
+        if(selected_driver_==4 || selected_driver_==6 || selected_driver_==7){
             std::lock_guard<std::mutex> lock(paradise_lock);
             ok=native_remove_locked();
         }
@@ -85,7 +85,7 @@ public:
     }
     bool hwbp_remove() {
         std::lock_guard<std::mutex> lock(paradise_lock);
-        if(selected_driver_==4 || selected_driver_==6)return native_remove_locked();
+        if(selected_driver_==4 || selected_driver_==6 || selected_driver_==7)return native_remove_locked();
         bool ok = false;
         if (paradise_bp_ready()) ok = paradise->hwbp_remove();
         if (wind_bp_ready()) ok = wind->hwbp_remove() == 0;
