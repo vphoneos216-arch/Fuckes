@@ -16,7 +16,7 @@ struct PlayerData {
     Vector3  headWorld;   // world pos of head (bone::Head)
     Vector3  headColliderWorld; // world pos of the head COLLIDER node
                                 // (bone::HedColider); Zero when that read
-                                // failed this frame -- Silent Collider
+                                // failed this frame -- Collider
                                 // prefers it over headWorld.
     Vector3  spineWorld;  // world pos of spine (bone::Spine)
     Vector3  neckWorld;   // world pos of neck (interpolated)

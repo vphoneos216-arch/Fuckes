@@ -70,44 +70,6 @@ namespace ui::menu {
     static bool  menu_window_open = true;
 
     // Special state dialog renderers
-    static void render_all_okey_content(float a) {
-        ImGuiWindow* w = ImGui::GetCurrentWindow();
-        ImDrawList* dl = w->DrawList;
-        ImVec2 p = w->DC.CursorPos;
-        float ww = content_w > 0 ? content_w : ImGui::GetContentRegionAvail().x;
-        float ch = ImGui::GetContentRegionAvail().y;
-
-        float centerX = p.x + ww * 0.5f;
-        float centerY = p.y + ch * 0.5f;
-
-        float boxW = ww - 60.f;
-        float boxH = 200.f;
-        ImVec2 tl(centerX - boxW * 0.5f, centerY - boxH * 0.5f);
-        ImVec2 br(centerX + boxW * 0.5f, centerY + boxH * 0.5f);
-
-        for (int i = 0; i < 10; ++i) {
-            float off = 10.0f * i;
-            float al = 50.0f / (i + 1);
-            dl->AddRectFilled(
-                ImVec2(tl.x - off, tl.y - off),
-                ImVec2(br.x + off, br.y + off),
-                IM_COL32(0, 195, 255, (int)al), 14.f);
-        }
-
-        dl->AddRectFilled(tl, br, IM_COL32(10, 16, 24, 245), 14.f);
-        dl->AddRect(tl, br, IM_COL32(0, 195, 255, 255), 14.f, 0, 3.f);
-
-        ImFont* bold = ImGui::GetIO().Fonts->Fonts[0];
-        const char* title = "ALL OKEY!";
-        float fontSize = 52.0f;
-        ImVec2 tsz = ImGui::CalcTextSize(title);
-
-        dl->AddText(bold, fontSize,
-            ImVec2(centerX - (tsz.x * fontSize / ImGui::GetFontSize()) * 0.5f,
-                   centerY - fontSize * 0.5f),
-            IM_COL32(0, 195, 255, 255), title);
-    }
-
     static void render_expired_content(float a) {
         ImGuiWindow* w = ImGui::GetCurrentWindow();
         ImDrawList* dl = w->DrawList;
@@ -608,7 +570,8 @@ namespace ui::menu {
         // keep whatever they were last set to (default: Opt A / RVA set
         // A), so the breakpoint engine's behavior doesn't change.
         changed |= wc::Checkbox("Aimbot", &settings.x);
-        changed |= wc::Checkbox("Silent Collider", &settings.y);
+        changed |= wc::Checkbox("Collider", &settings.y);
+        changed |= wc::Checkbox("Bullet Track", &settings.bt);
 
         // Fire Check toggle removed -- it's Aimbot (X) only now, and
         // stays on by default with no way to turn it off from the menu
@@ -636,7 +599,7 @@ namespace ui::menu {
             cfg::aim::target_position = (int)bone_f;
             changed = true;
         }
-        ImGui::TextDisabled("  Applies to Aimbot only -- Silent Collider always locks the head.");
+        ImGui::TextDisabled("  Applies to Aimbot only -- Collider and Bullet Track always lock the head.");
 
         ImGui::Spacing();
         wc::Checkbox("Ignore Knocked", &cfg::aim::target_knocked);
@@ -928,7 +891,7 @@ namespace ui::menu {
 
     void render() {
         const auto hwSettings = hwbp_aim::controller().settings();
-        if (hwSettings.draw_fov && (hwSettings.x || hwSettings.y)) {
+        if (hwSettings.draw_fov && (hwSettings.x || hwSettings.y || hwSettings.bt)) {
             ImGui::GetBackgroundDrawList()->AddCircle(
                 ImVec2(g_sw * 0.5f, g_sh * 0.5f), hwSettings.fov,
                 IM_COL32(0, 195, 255, 180), 96, 1.5f);
@@ -1015,9 +978,6 @@ namespace ui::menu {
             return;
         } else if (cfg::status::is_expired) {
             render_special_modal([](float a, const char*){ render_expired_content(a); }, nullptr);
-            return;
-        } else if (cfg::status::msg_timer < 3.0f) {
-            render_special_modal([](float a, const char*){ render_all_okey_content(a); }, nullptr);
             return;
         }
 

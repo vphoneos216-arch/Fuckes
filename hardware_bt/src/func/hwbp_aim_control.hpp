@@ -11,7 +11,13 @@ struct Settings {
     // fire_check is always on now -- it only gates Aimbot's (X) rotation
     // write, has no menu toggle, and defaults true with no way to turn it
     // off (see hwbp_aim.hpp's step(), per-point loop).
-    bool x=false, y=false, fire_check=true, draw_fov=true;
+    // y  = Collider      -> the Y site this engine has always used
+    // bt = Bullet Track   -> the other known Y site, armed separately
+    // Both are non-quaternion points and both get the same head
+    // direction; they differ only in which of the game's two aim sites
+    // the write lands on, which is what decides whether the bullet
+    // visibly redirects or the hit just resolves on the head.
+    bool x=false, y=false, bt=false, fire_check=true, draw_fov=true;
     int x_option=0, y_option=0, bone=0;
     float fov=200, range=250, lead_ms=16;
 };
@@ -96,14 +102,23 @@ public:
         previous_=p;sequence_=sequence;sampled_=sampled;return velocity_;
     }
 };
+// Only two points can be armed at once (native_points_ and the driver's
+// slot budget are both 2), so the order here is the priority order:
+// Aimbot, then Collider, then Bullet Track. Turning on all three arms
+// the first two and leaves Bullet Track unarmed.
 inline std::array<Point,2> plan(const Settings& settings, unsigned& count) {
     std::array<Point,2> points{}; count=0;
-    if(settings.x) points[count++]={settings.x_option==0 ? 0x7014464ULL : 0x7014510ULL,true};
-    if(settings.y) points[count++]={settings.y_option==0 ? 0x7C5405CULL : 0x7C56530ULL,false};
+    if(settings.x && count<2) points[count++]={settings.x_option==0 ? 0x7014464ULL : 0x7014510ULL,true};
+    // Collider: unchanged from what Y has always armed (the old Opt A RVA).
+    if(settings.y && count<2) points[count++]={0x7C5405CULL,false};
+    // Bullet Track: the second known Y site (the old Opt B RVA). Same head
+    // direction is written; this is the site that produces the visible
+    // bullet redirect.
+    if(settings.bt && count<2) points[count++]={0x7C56530ULL,false};
     return points;
 }
 inline bool same_plan(const Settings& a,const Settings& b) {
-    return a.x==b.x && a.y==b.y && (!a.x||a.x_option==b.x_option) && (!a.y||a.y_option==b.y_option);
+    return a.x==b.x && a.y==b.y && a.bt==b.bt && (!a.x||a.x_option==b.x_option);
 }
 inline bool fresh(double now,double sample) {
     // Back to 0.12s. I tightened this to 0.04 last change and that was
