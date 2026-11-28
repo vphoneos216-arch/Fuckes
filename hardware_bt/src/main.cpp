@@ -147,12 +147,22 @@ int main() {
     driver = &drv;
 
     select_counter_style();
-    // Volume style has no on-screen tap target for the menu at all --
-    // the physical Volume Up key is the only open/close control in that
-    // mode (see func/volume_key.hpp). Bar style keeps the existing
-    // tap-the-pill toggle in bar.cpp, so this listener is never started
-    // for it.
-    if (cfg::hud::counter_style == 1) volume_key::start();
+    // Bar style: the menu opens and closes by tapping the pill (the
+    // click region in bar.cpp, unchanged).
+    // Volume style: the physical Volume Up key opens and closes it
+    // instead, and the widget carries no tap target (see
+    // func/volume_key.hpp). Printed either way so it is obvious from
+    // the terminal which control is live -- and if no KEY_VOLUMEUP
+    // device could be opened, bar.cpp keeps a tap region as a fallback
+    // so the menu is never unreachable.
+    if (cfg::hud::counter_style == 1) {
+        const bool attached = volume_key::start();
+        std::printf(attached
+            ? "Menu control: Volume Up key\n"
+            : "Menu control: no KEY_VOLUMEUP device found -- falling back to tapping the widget\n");
+    } else {
+        std::puts("Menu control: tap the bar");
+    }
 
     screen_config();
     int max_size = (displayInfo.height > displayInfo.width

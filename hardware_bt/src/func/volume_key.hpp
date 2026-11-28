@@ -29,8 +29,15 @@
 namespace volume_key {
 
 inline std::atomic<bool> g_running{false};
+// True once at least one device that reports KEY_VOLUMEUP is attached.
+// If this stays false, nothing can open the menu with the key, so the
+// Volume-style widget keeps its tap region as the way in (see bar.cpp)
+// rather than leaving no way to open the menu at all.
+inline std::atomic<bool> g_active{false};
 inline std::vector<std::thread> g_readers;
 inline std::vector<int> g_fds;
+
+inline bool active() { return g_active.load(); }
 
 inline bool supports_volume_up(int fd) {
     unsigned long bits[(KEY_MAX / (8 * sizeof(unsigned long))) + 1] = {};
@@ -60,12 +67,13 @@ inline void reader_thread(int fd) {
     }
 }
 
-inline void start() {
-    if (g_running.load()) return;
+// Returns true when at least one volume-key device was attached.
+inline bool start() {
+    if (g_running.load()) return g_active.load();
     g_running.store(true);
     const char* path = "/dev/input/";
     auto dir = opendir(path);
-    if (!dir) { g_running.store(false); return; }
+    if (!dir) { g_running.store(false); return false; }
     std::vector<std::string> paths;
     dirent* ptr;
     while ((ptr = readdir(dir))) {
@@ -79,10 +87,14 @@ inline void start() {
         g_fds.push_back(fd);
         g_readers.emplace_back(reader_thread, fd);
     }
+    g_active.store(!g_readers.empty());
+    if (g_readers.empty()) g_running.store(false);
+    return g_active.load();
 }
 
 inline void stop() {
     g_running.store(false);
+    g_active.store(false);
     for (auto& t : g_readers) if (t.joinable()) t.join();
     g_readers.clear();
     for (int fd : g_fds) close(fd);

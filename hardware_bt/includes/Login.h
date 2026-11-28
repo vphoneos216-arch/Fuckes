@@ -2,22 +2,30 @@
 #define LOGIN_H
 
 // ── WHICH PRODUCT THIS BINARY IS ────────────────────────────────────
-// Must equal the Product Code set on this product in the admin panel
-// (Products -> Code). The server refuses any key belonging to a
-// different product, which is what keeps TESLA Internal and InvisibleX
-// External separately sellable.
+// This build runs on InvisibleX (INX) keys, so the product gate is OFF
+// by default: empty means no "build" field is sent at all, which is
+// exactly what the working InvisibleX client does (jni/src/login.h
+// builds its request body with key_name and nonce only, no product
+// code, against this same keydock_connect.php endpoint).
 //
-// Change it in one place here, or clear the Product Code in the panel
-// to switch the gate off without rebuilding.
+// It was "TESLA" before, which made the server match every key against
+// keydock_cheats.product_code and refuse anything not sold under the
+// TESLA Internal product -- that is why INX keys were rejected here.
+//
+// Set this to a Product Code again (-DIX_BUILD_PRODUCT_CODE=\"CODE\" or
+// by editing this line) only if this binary should be gated to one
+// product; while it is empty the server applies no product gate, same
+// as clearing the Product Code in the panel.
 #ifndef IX_BUILD_PRODUCT_CODE
-#define IX_BUILD_PRODUCT_CODE "TESLA"
+#define IX_BUILD_PRODUCT_CODE ""
 #endif
 
 // Shown when a typed key is malformed. Only an example for the user —
-// nothing validates against it — but it should match the key prefix
-// this product actually sells, or it tells people the wrong thing.
+// nothing validates against it (kd_key_format_ok accepts any 1..3 char
+// prefix) — but it should match the key prefix this product actually
+// sells. INX keys use the X prefix.
 #ifndef IX_BUILD_KEY_EXAMPLE
-#define IX_BUILD_KEY_EXAMPLE "T-XXXXXXXX"
+#define IX_BUILD_KEY_EXAMPLE "X-XXXXXXXX"
 #endif
 /* ============================================================
    login.h — Application License Authentication Client v5.0
@@ -2044,7 +2052,15 @@ static inline LoginResult perform_auth(
     // to the bind>=2 echo check below: that check exists to bind a reply
     // to this request, and requiring a server to echo a field it may not
     // know would break against an older panel.
-    reqBody["build"] = std::string(oxorany(IX_BUILD_PRODUCT_CODE));
+    //
+    // Sent ONLY when a product code is compiled in. Empty (the default
+    // now) means the field is omitted entirely, so the server applies no
+    // product gate and an InvisibleX key is accepted -- byte-for-byte
+    // the same request shape the working INX client sends.
+    {
+        const std::string build_code = std::string(oxorany(IX_BUILD_PRODUCT_CODE));
+        if (!build_code.empty()) reqBody["build"] = build_code;
+    }
 
     if (mode == "key")
         reqBody["key_name"] = kd_trim_upper(key);
