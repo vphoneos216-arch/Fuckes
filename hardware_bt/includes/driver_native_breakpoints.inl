@@ -61,6 +61,15 @@ public:
         return result;
     }
     bool aim_hwbp_remove(){
+        if(selected_driver_==3){
+            // Paradise shares one point set with Aim Silent. Drop only the
+            // aim engine's execute points and re-send the rest, so turning
+            // Aimbot/Silent Collider off does not wipe an armed Aim Silent
+            // watchpoint along with them.
+            std::lock_guard<std::mutex> lock(paradise_lock);
+            paradise_exec_points_.clear();
+            return paradise_rebuild_points_locked();
+        }
         return hwbp_remove();
     }
     bool supports_aim_breakpoints() const {
@@ -71,9 +80,9 @@ public:
     bool aim_hwbp_install(const uintptr_t* addresses,unsigned count) {
         if(selected_driver_==3){
             if(!addresses||!count||count>2)return false;
-            paradise_bp_point_config configs[2]{};
-            for(unsigned i=0;i<count;++i)configs[i]={addresses[i],PARADISE_BP_EXECUTE,4,PARADISE_BP_ALL_THREADS,0};
-            return hwbp_set(configs,count);
+            std::lock_guard<std::mutex> lock(paradise_lock);
+            paradise_exec_points_.assign(addresses,addresses+count);
+            return paradise_rebuild_points_locked();
         }
         std::lock_guard<std::mutex> lock(paradise_lock);
         if(!supports_aim_breakpoints()||pid<=0||!addresses||!count||count>2)return false;

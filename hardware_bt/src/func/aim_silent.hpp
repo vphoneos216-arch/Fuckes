@@ -39,6 +39,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <string>
@@ -89,12 +90,41 @@ private:
         return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
     }
 
+    // Full teardown. Only for the cases where the feature genuinely
+    // should not be armed at all: toggled off, no driver, out of match,
+    // unsupported backend.
     void release(const char* text) {
         if (armed_) {
             if (driver) driver->silent_bp_disarm();
             armed_ = false;
         }
+        note(text);
         set_status(false, text);
+    }
+
+    // Everything transient goes through here instead: no target this poll,
+    // an aim-info pointer caught mid-swap, an origin that read as zero.
+    // The armed watchpoint is LEFT IN PLACE.
+    //
+    // This was the bug that made Aim Silent do nothing. The loop runs every
+    // millisecond, and it used to call release() whenever a target was not
+    // in the FOV that instant -- so on DitPro and TWT it was uninstalling
+    // and reinstalling the watchpoint on every thread hundreds of times a
+    // second, and the moment a shot actually resolved the point was as
+    // likely as not to be absent. Holding costs nothing: the override is
+    // only ever consumed when the game itself writes the direction field.
+    void hold(const char* text) {
+        note(text);
+        set_status(armed_, text);
+    }
+
+    // One line to the terminal whenever the state changes, never repeated.
+    // The menu carries no status text any more, so without this there is
+    // no way to see why Aim Silent is not arming.
+    void note(const char* text) {
+        if (!text || text == last_note_) return;
+        last_note_ = text;
+        std::fprintf(stderr, "[Aim Silent] %s\n", text);
     }
 
     // Same selection the aim engine uses -- same player snapshot, same
@@ -156,7 +186,7 @@ private:
             // cached.
             const uint64_t aimInfo = rpm<uint64_t>(local + Offsets::aimInfo);
             if (!aimInfo || aimInfo <= 0x10000ULL) {
-                set_status(armed_, "Waiting for aim info");
+                hold("Waiting for aim info");
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             }
@@ -164,14 +194,14 @@ private:
             Vector3 headWorld = Vector3::Zero();
             const char* why = "No target in FOV";
             if (!select_target(headWorld, why)) {
-                release(why);
+                hold(why);
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             }
 
             const Vector3 origin = rpm<Vector3>(aimInfo + Offsets::startPos);
             if (!finite3(origin) || origin == Vector3::Zero()) {
-                set_status(armed_, "Waiting for shot origin");
+                hold("Waiting for shot origin");
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             }
@@ -187,19 +217,49 @@ private:
                 target.z - origin.z
             };
             if (!std::isfinite(dir[0]) || !std::isfinite(dir[1]) || !std::isfinite(dir[2])) {
-                set_status(armed_, "Invalid direction");
+                hold("Invalid direction");
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;
             }
 
             const uintptr_t dirAddr = static_cast<uintptr_t>(aimInfo) + Offsets::raycast;
+
+            // One-time sanity check on the field identification itself.
+            // Offsets::raycast (0x40) is believed to be the direction field
+            // -- the position is reasoned from the profile, not copied from
+            // hook.h (whose SilentAimDir is server-driven), so it is worth
+            // proving rather than assuming. A direction vector read live
+            // from a firing player is finite and has a sane magnitude; a
+            // field that is actually something else usually reads as zero,
+            // non-finite, or absurdly large. Report-only: this never
+            // changes the address or blocks arming.
+            if (!field_checked_) {
+                const Vector3 probe = rpm<Vector3>(dirAddr);
+                const float len = std::sqrt(probe.x * probe.x + probe.y * probe.y + probe.z * probe.z);
+                if (!finite3(probe)) {
+                    std::fprintf(stderr, "[Aim Silent] direction field at aimInfo+0x%lx read non-finite"
+                                         " -- Offsets::raycast may not be the direction field\n",
+                                 (unsigned long)Offsets::raycast);
+                    field_checked_ = true;
+                } else if (len > 0.0001f) {
+                    std::fprintf(stderr, "[Aim Silent] direction field at aimInfo+0x%lx looks like a vector"
+                                         " (%.3f, %.3f, %.3f) len=%.3f\n",
+                                 (unsigned long)Offsets::raycast, probe.x, probe.y, probe.z, len);
+                    field_checked_ = true;
+                }
+                // All-zero is inconclusive while not firing, so leave the
+                // check pending and look again next poll.
+            }
             if (driver->silent_bp_arm(dirAddr, dir)) {
                 armed_ = true;
+                note(driver->silent_bp_stage());
                 set_status(true, driver->silent_bp_stage());
             } else {
-                // No fallback write. The arm failed, so this frame is skipped
-                // and the game's own direction stands.
+                // No fallback write. The arm failed, so this poll is skipped
+                // and the game's own direction stands. The stage string says
+                // which step failed and is printed once.
                 armed_ = driver->silent_bp_armed();
+                note(driver->silent_bp_stage());
                 set_status(armed_, driver->silent_bp_stage());
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -212,6 +272,8 @@ private:
     Status status_{};
     std::atomic<bool> running_{true};
     bool armed_ = false;
+    const char* last_note_ = nullptr;
+    bool field_checked_ = false;
     std::thread worker_;
 };
 

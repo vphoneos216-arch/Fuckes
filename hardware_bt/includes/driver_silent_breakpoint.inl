@@ -38,6 +38,35 @@
     int silent_bp_error() const { return silent_bp_error_; }
     bool silent_bp_armed() const { return silent_bp_addr_ != 0; }
 
+    // Rebuilds Paradise's single point set: the aim engine's execute
+    // points first, keeping their indices (it polls by index), then the
+    // Aim Silent watchpoint appended if one is wanted. Paradise allows up
+    // to PARADISE_BP_MAX_POINTS (16) mixed execute/access points, so both
+    // features coexist -- this replaced the old EBUSY refusal, which was
+    // why Aim Silent never armed on Paradise with the aim engine running.
+    bool paradise_rebuild_points_locked() {
+        paradise_bp_point_config configs[PARADISE_BP_MAX_POINTS]{};
+        size_t total = 0;
+        for (uintptr_t address : paradise_exec_points_) {
+            if (total >= PARADISE_BP_MAX_POINTS) break;
+            configs[total++] = {address, PARADISE_BP_EXECUTE, 4, PARADISE_BP_ALL_THREADS, 0};
+        }
+        silent_paradise_index_ = 0;
+        if (silent_bp_want_addr_ && total < PARADISE_BP_MAX_POINTS) {
+            silent_paradise_index_ = static_cast<uint32_t>(total);
+            configs[total++] = {silent_bp_want_addr_, PARADISE_BP_WRITE, 12, PARADISE_BP_ALL_THREADS, 0};
+        }
+        if (!total) {
+            if (paradise_bp_ready()) paradise->hwbp_remove();
+            bp_hardware_active = false;
+            return true;
+        }
+        if (!paradise_bp_ready()) return false;
+        if (!paradise->hwbp_set(configs, total)) return false;
+        bp_hardware_active = true;
+        return true;
+    }
+
     bool silent_bp_fail(const char* stage, int error) {
         silent_bp_stage_ = stage;
         silent_bp_error_ = error;
@@ -59,20 +88,11 @@
         std::lock_guard<std::mutex> lock(paradise_lock);
 
         if (selected_driver_ == 3) {
-            // Paradise shares ONE point set between every feature: hwbp_set
-            // replaces it wholesale. Arming here while the aim engine holds
-            // points would silently wipe Aimbot/Silent Collider, so refuse
-            // instead of breaking them behind the user's back.
-            if (bp_hardware_active && silent_bp_addr_ == 0)
-                return silent_bp_fail("Aim Silent needs the Paradise point set, which the aim engine is using", EBUSY);
+            // Coexists with the aim engine now: the watchpoint is appended
+            // to the shared point set instead of replacing it.
             if (silent_bp_addr_ != address) {
-                paradise_bp_point_config point{};
-                point.address = address;
-                point.type    = PARADISE_BP_WRITE;
-                point.length  = 12;              // Vector3 = 3 floats
-                point.scope   = PARADISE_BP_ALL_THREADS;
-                point.reserved = 0;
-                if (!paradise_bp_ready() || !paradise->hwbp_set(&point, 1))
+                silent_bp_want_addr_ = address;
+                if (!paradise_rebuild_points_locked())
                     return silent_bp_fail("Aim Silent Paradise watchpoint installation", errno);
                 silent_bp_addr_ = address;
             }
@@ -80,7 +100,7 @@
             record.x0 = values[0];
             record.x1 = values[1];
             record.x2 = values[2];
-            if (!paradise->hwbp_set_record(0, 0, &record))
+            if (!paradise->hwbp_set_record(silent_paradise_index_, 0, &record))
                 return silent_bp_fail("Aim Silent Paradise register override", errno);
             silent_bp_stage_ = "Aim Silent armed (Paradise write watchpoint)";
             silent_bp_error_ = 0;
@@ -188,7 +208,10 @@
     bool silent_bp_release_locked() {
         bool ok = true;
         if (selected_driver_ == 3) {
-            if (silent_bp_addr_ && paradise_bp_ready()) ok = paradise->hwbp_remove();
+            // Drop just the watchpoint and re-send the aim engine's points,
+            // so disarming Aim Silent never takes Aimbot down with it.
+            silent_bp_want_addr_ = 0;
+            if (silent_bp_addr_) ok = paradise_rebuild_points_locked();
         } else if (selected_driver_ == 4) {
             if (twt_fd >= 0) {
                 for (uint64_t handle : silent_twt_handles_) {

@@ -224,6 +224,14 @@ private:
     // Independent of the aim engine's execute points: watchpoints live in
     // their own debug-register bank, so both can be armed at once.
     uintptr_t silent_bp_addr_ = 0;
+    // Paradise's hwbp_set replaces the WHOLE point set, so the aim
+    // engine's execute addresses are remembered here and re-sent
+    // alongside the Aim Silent watchpoint. The aim engine keeps point
+    // indices 0..n-1 (it polls hwbp_get_records(index)), so the
+    // watchpoint is always APPENDED, never inserted.
+    std::vector<uintptr_t> paradise_exec_points_;
+    uintptr_t silent_bp_want_addr_ = 0;
+    uint32_t silent_paradise_index_ = 0;
     std::vector<uint64_t> silent_twt_handles_;
     std::vector<int> silent_ditpro_tids_;
     const char* silent_bp_stage_ = "Aim Silent off";
