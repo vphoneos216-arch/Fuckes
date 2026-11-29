@@ -31,6 +31,7 @@
 #include "func/silent.hpp"
 #include "func/hwbp_aim.hpp"
 #include "func/misc.hpp"
+#include "func/aim_silent.hpp"
 #include "game/data.hpp"
 #include "cfg.hpp"
 
@@ -571,6 +572,17 @@ namespace ui::menu {
         // A), so the breakpoint engine's behavior doesn't change.
         changed |= wc::Checkbox("Aimbot", &settings.x);
         changed |= wc::Checkbox("Silent Collider", &settings.y);
+
+        // Aim Silent is its own engine (func/aim_silent.hpp): a write
+        // watchpoint on the game's own shot-direction field, not one of
+        // the aim engine's execute points, so it has separate settings
+        // and does not consume an aim breakpoint slot.
+        {
+            auto& silent = aim_silent::controller();
+            auto silent_settings = silent.settings();
+            if (wc::Checkbox("Aim Silent", &silent_settings.enabled))
+                silent.configure(silent_settings);
+        }
 
         // Fire Check toggle removed -- it's Aimbot (X) only now, and
         // stays on by default with no way to turn it off from the menu

@@ -220,6 +220,14 @@ private:
     bool nb9_connected = false;
     std::unique_ptr<ditpro::Driver> ditpro_driver;
     bool ditpro_connected = false;
+    // Aim Silent write-watchpoint state (driver_silent_breakpoint.inl).
+    // Independent of the aim engine's execute points: watchpoints live in
+    // their own debug-register bank, so both can be armed at once.
+    uintptr_t silent_bp_addr_ = 0;
+    std::vector<uint64_t> silent_twt_handles_;
+    std::vector<int> silent_ditpro_tids_;
+    const char* silent_bp_stage_ = "Aim Silent off";
+    int silent_bp_error_ = 0;
     bool paradise_connected = false;
     int twt_fd = -1;         // TWT driver fd
     pid_t pid = -1;
@@ -1330,6 +1338,7 @@ public:
     #include "driver_breakpoints.inl"
     #include "driver_twt_breakpoints.inl"
     #include "driver_native_breakpoints.inl"
+    #include "driver_silent_breakpoint.inl"
 
     // Legacy aim/hook entry points stay disabled. New HWBP X/Y uses the owned
     // native adapter above, so legacy code cannot bypass its cleanup tracking.

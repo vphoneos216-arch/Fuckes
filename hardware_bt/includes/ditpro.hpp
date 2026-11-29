@@ -33,6 +33,7 @@ inline constexpr long kSyscallNr = 18;
 inline constexpr std::uint32_t kMagic = 0x61618u;
 inline constexpr unsigned kGprCount = 31;   // SH_GPR_COUNT
 inline constexpr unsigned kFpVregs  = 32;   // SH_FP_VREGS
+inline constexpr std::uint32_t kTypeWrite = 2u;       // HWBP_TYPE_W
 inline constexpr std::uint32_t kTypeExec = 4u;        // HWBP_TYPE_X
 inline constexpr std::uint32_t kFlagCaptureFp = 1u << 9; // HWBP_FLAG_CAPTURE_FP
 inline constexpr std::uint64_t kFlagNoCache = 1ULL << 1; // MEM_FLAG_NOCACHE
@@ -169,6 +170,14 @@ public:
         HwbpRequest request{address,static_cast<std::uint32_t>(tid),kFlagCaptureFp,kTypeExec,4};
         return call(kcmd(Cmd::HWBP_INSTALL),&request)==0;
     }
+    // Data watchpoint variant: caller picks the type (kTypeWrite) and the
+    // watched length. No CAPTURE_FP -- a watchpoint that only overrides
+    // general-purpose registers has no use for the float snapshot.
+    bool bp_install_typed(int tid,std::uintptr_t address,std::uint32_t type,std::uint32_t length) {
+        if(!ready_||tid<=0||!address)return false;
+        HwbpRequest request{address,static_cast<std::uint32_t>(tid),0,type,length};
+        return call(kcmd(Cmd::HWBP_INSTALL),&request)==0;
+    }
     bool bp_remove(int tid,std::uintptr_t address) {
         if(!ready_||tid<=0||!address)return false;
         HwbpRequest request{address,static_cast<std::uint32_t>(tid),0,0,0};
@@ -199,6 +208,23 @@ public:
         for(unsigned reg=0;reg<kFpVregs&&taken<value_count;++reg){
             if(!(fp_mask&(1u<<reg)))continue;
             request.fp.lo[reg]=static_cast<std::uintptr_t>(values[taken++]);
+        }
+        return call(kcmd(Cmd::HWBP_OVERRIDE),&request)==0;
+    }
+
+    // General-purpose register override: reg_mask selects which of
+    // regs[0..30] the kernel replaces at the trap. reg_mask==0 withdraws
+    // this thread's edit, same as the FP variant above.
+    bool bp_override_gp(int tid,std::uintptr_t address,std::uint32_t reg_mask,
+                        const std::uint64_t* values,unsigned value_count) {
+        if(!ready_||tid<=0||!address)return false;
+        HwbpOverride request{};
+        request.address=address;request.tid=static_cast<std::uint32_t>(tid);
+        request.reg_mask=reg_mask;
+        unsigned taken=0;
+        for(unsigned reg=0;reg<kGprCount&&taken<value_count;++reg){
+            if(!(reg_mask&(1u<<reg)))continue;
+            request.regs[reg]=values[taken++];
         }
         return call(kcmd(Cmd::HWBP_OVERRIDE),&request)==0;
     }
