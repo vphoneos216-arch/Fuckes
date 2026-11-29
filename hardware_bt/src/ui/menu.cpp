@@ -32,6 +32,7 @@
 #include "func/hwbp_aim.hpp"
 #include "func/misc.hpp"
 #include "func/aim_silent.hpp"
+#include "ix_features.h"   // licence feature gate (ix_feat_aim / ix_feat_esp)
 #include "game/data.hpp"
 #include "cfg.hpp"
 
@@ -506,6 +507,10 @@ namespace ui::menu {
 
     void Render_1() {
         wc::title("ESP Display Elements");
+        if (!ix_feat_esp()) {
+            ImGui::TextDisabled("ESP locked by licence");
+            return;
+        }
         wc::Checkbox("Esp Box", &cfg::esp::box);
         ImGui::SameLine();
         wc::Checkbox("Esp Line", &cfg::esp::line);
@@ -533,6 +538,10 @@ namespace ui::menu {
 
     void Render_2() {
         wc::title("Box & Health Bar Appearance");
+        if (!ix_feat_esp()) {
+            ImGui::TextDisabled("ESP locked by licence");
+            return;
+        }
 
         wc::Checkbox("Health Color Gradient", &cfg::esp::health_color_gradient);
 
@@ -556,12 +565,25 @@ namespace ui::menu {
 
     void Render_4() {
         wc::title("Visual Parameters");
+        if (!ix_feat_esp()) {
+            ImGui::TextDisabled("ESP locked by licence");
+            return;
+        }
         wc::SliderFloat("Box Thickness", &cfg::esp::box_thickness, 0.5f, 4.0f, "%.1f px");
         wc::SliderFloat("ESP Max Range", &cfg::esp::max_range, 50.0f, 500.0f, "%.0f m");
     }
 
     void Aimbot_1() {
         wc::title("HWBP Silent Aim Engine");
+        // Licence feature gate, same idea as InvisibleX's menu: a panel
+        // that explicitly denies "aim" in the secret's features object
+        // locks the page. A secret with no features object at all does
+        // not lock anything (see ix_feat_aim), so this cannot take away
+        // a build the panel never configured features for.
+        if (!ix_feat_aim()) {
+            ImGui::TextDisabled("Aim locked by licence");
+            return;
+        }
         auto& engine = hwbp_aim::controller();
         auto settings = engine.settings();
         bool changed = false;

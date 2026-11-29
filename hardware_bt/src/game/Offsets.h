@@ -70,6 +70,10 @@ namespace Offsets {
     inline uintptr_t aimInfo             = 0xE58;
     inline uintptr_t startPos            = 0x4C;
     inline uintptr_t raycast             = 0x40;
+    // Direction field Aim Silent overrides. Defaults to the profile's
+    // raycast value so behaviour is unchanged when the panel sends no
+    // SilentAimDir; server_offsets::apply() replaces it when it does.
+    inline uintptr_t SilentAimDir        = 0x40;
     inline uintptr_t isFiring            = 0x850;
     inline uintptr_t sAim1               = 0x850;       // isFiring
     inline uintptr_t sAim2               = 0xE58;       // aimInfo
@@ -196,6 +200,7 @@ namespace Offsets {
         aimInfo             = 0;
         startPos            = 0;
         raycast             = 0;
+        SilentAimDir        = 0;
         isFiring            = 0;
         sAim1               = 0;
         sAim2               = 0;

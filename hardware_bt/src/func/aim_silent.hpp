@@ -11,7 +11,7 @@
 // Field mapping from hook.h to this project's verified MAX INDIA offsets:
 //   hook.h PlayerOffsets::HitObjInfo()   -> Offsets::aimInfo  (0xE58)
 //   hook.h PlayerOffsets::AmmoBase()     -> Offsets::startPos (0x4C)
-//   hook.h PlayerOffsets::SilentAimDir() -> Offsets::raycast  (0x40)
+//   hook.h PlayerOffsets::SilentAimDir() -> Offsets::SilentAimDir
 //   hook.h BoneOffsets::Head()           -> Offsets::Head     (0x6A8)
 //
 // aimInfo and startPos are already proven in this project: hwbp_aim's
@@ -227,7 +227,10 @@ private:
                 continue;
             }
 
-            const uintptr_t dirAddr = static_cast<uintptr_t>(aimInfo) + Offsets::raycast;
+            // Offsets::SilentAimDir: the server's value when the panel
+            // sent one, otherwise the profile's raycast field it defaults
+            // to. Either way this is no longer a hardcoded guess.
+            const uintptr_t dirAddr = static_cast<uintptr_t>(aimInfo) + Offsets::SilentAimDir;
 
             // One-time sanity check on the field identification itself.
             // Offsets::raycast (0x40) is believed to be the direction field

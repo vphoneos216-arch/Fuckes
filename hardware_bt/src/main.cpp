@@ -12,6 +12,7 @@
 #include "func/esp.hpp"
 #include "func/silent.hpp"
 #include "func/volume_key.hpp"
+#include "game/ServerOffsets.hpp"
 #include "ui/cfg.hpp"
 #include "protect/security.hpp"
 #include <cstdio>
@@ -142,6 +143,11 @@ int main() {
     }
 
     if(!select_version())return 1;
+
+    // Static profile is loaded; now let the server's offset set override
+    // whatever it supplied. Additive -- anything the panel does not send
+    // keeps the profile value (see game/ServerOffsets.hpp).
+    server_offsets::apply_and_report();
 
     static c_driver drv;
     driver = &drv;
