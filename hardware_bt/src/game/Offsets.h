@@ -11,102 +11,102 @@
 
 namespace Offsets {
     // ---- MainBase / GameFacade ----
-    inline uintptr_t GameFacade_TypeInfo = 0xAD68E18;
-    inline uintptr_t GameFacade          = 0xAD68E18;   // TypeInfo / BSS slot
+    inline uintptr_t GameFacade_TypeInfo = 0x0;
+    inline uintptr_t GameFacade          = 0x0;   // TypeInfo / BSS slot
     inline uintptr_t Staticfield         = 0xB8;
     inline uintptr_t StaticGameFacade    = 0xB8;
     inline uintptr_t BaseGame_HasInited  = 0x80;
     inline uintptr_t BaseGame_MatchEnd   = 0x8C;
-    inline uintptr_t MatchIsRunning      = 0xCC;
+    inline uintptr_t MatchIsRunning      = 0x0;
 
     // ---- Match / Player container (MatchGame) ----
     inline uintptr_t CurrentMatch        = 0x90;
-    inline uintptr_t localPlayer         = 0xD8;
-    inline uintptr_t LocalPlayer         = 0xD8;
+    inline uintptr_t localPlayer         = 0x0;
+    inline uintptr_t LocalPlayer         = 0x0;
     inline uintptr_t CurrentObserve      = 0x100;
     inline uintptr_t ObserverPlayer      = 0x30;
-    inline uintptr_t Dictionary          = 0xC0;
-    inline uintptr_t DictionaryEntities  = 0xC0;
+    inline uintptr_t Dictionary          = 0x0;
+    inline uintptr_t DictionaryEntities  = 0x0;
     inline uintptr_t LDictionaryEntities = 0xC8;
 
     // ---- Camera chain ----
     inline uintptr_t CameraBase          = 0xD8;
     inline uintptr_t Camera              = 0x20;
     inline uintptr_t IntPtrCam           = 0x10;
-    inline uintptr_t Matrix              = 0x100;
-    inline uintptr_t FollowCamera        = 0x698;
+    inline uintptr_t Matrix              = 0x0;
+    inline uintptr_t FollowCamera        = 0x0;
     inline uintptr_t MainCameraTransform = 0x3F0;
 
     // ---- Player flags & info ----
-    inline uintptr_t Player_IsDead       = 0x7C;
-    inline uintptr_t Player_isdead       = 0x7C;
+    inline uintptr_t Player_IsDead       = 0x0;
+    inline uintptr_t Player_isdead       = 0x0;
     inline uintptr_t Player_Data         = 0x70;        // GetCurHP
     inline uintptr_t GetCurHP            = 0x70;
     inline uintptr_t GetCur              = 0x10;
     inline uintptr_t entryAddr           = 0x18;
     inline uintptr_t enemyList           = 0x10;
     inline uintptr_t HP                  = 0x20;
-    inline uintptr_t Health              = 0x18;
-    inline uintptr_t IsClientBot         = 0x4A8;
-    inline uintptr_t IsBot               = 0x4A8;
-    inline uintptr_t NamePtr             = 0x498;
-    inline uintptr_t Player_Name         = 0x498;
+    inline uintptr_t Health              = 0x0;
+    inline uintptr_t IsClientBot         = 0x0;
+    inline uintptr_t IsBot               = 0x0;
+    inline uintptr_t NamePtr             = 0x0;
+    inline uintptr_t Player_Name         = 0x0;
 
     // ---- Avatar / team / visible ----
-    inline uintptr_t AvatarManager       = 0x778;
-    inline uintptr_t UmaAvatarSimple     = 0x138;
-    inline uintptr_t Avatar              = 0x138;
-    inline uintptr_t IsVisible           = 0x101;
-    inline uintptr_t Avatar_IsVisible    = 0x101;
-    inline uintptr_t UmaData             = 0x28;
-    inline uintptr_t Avatar_Data         = 0x28;
+    inline uintptr_t AvatarManager       = 0x0;
+    inline uintptr_t UmaAvatarSimple     = 0x0;
+    inline uintptr_t Avatar              = 0x0;
+    inline uintptr_t IsVisible           = 0x0;
+    inline uintptr_t Avatar_IsVisible    = 0x0;
+    inline uintptr_t UmaData             = 0x0;
+    inline uintptr_t Avatar_Data         = 0x0;
     inline uintptr_t UmaData_IsTeam      = 0x81;
     inline uintptr_t Avatar_Data_IsTeam  = 0x81;
 
     // ---- Aim & SilentAim ----
-    inline uintptr_t AimRotation         = 0x61C;
+    inline uintptr_t AimRotation         = 0x0;
     inline uintptr_t Colider_Field       = 0x80;
     inline uintptr_t HedColider          = 0x740;
-    inline uintptr_t aimInfo             = 0xE58;
-    inline uintptr_t startPos            = 0x4C;
+    inline uintptr_t aimInfo             = 0x0;
+    inline uintptr_t startPos            = 0x0;
     inline uintptr_t raycast             = 0x40;
     // Direction field Aim Silent overrides. Defaults to the profile's
     // raycast value so behaviour is unchanged when the panel sends no
     // SilentAimDir; server_offsets::apply() replaces it when it does.
-    inline uintptr_t SilentAimDir        = 0x40;
-    inline uintptr_t isFiring            = 0x850;
-    inline uintptr_t sAim1               = 0x850;       // isFiring
-    inline uintptr_t sAim2               = 0xE58;       // aimInfo
-    inline uintptr_t sAim3               = 0x4C;        // startPos
+    inline uintptr_t SilentAimDir        = 0x0;
+    inline uintptr_t isFiring            = 0x0;
+    inline uintptr_t sAim1               = 0x0;       // isFiring
+    inline uintptr_t sAim2               = 0x0;       // aimInfo
+    inline uintptr_t sAim3               = 0x0;        // startPos
     inline uintptr_t sAim4               = 0x40;        // raycast
     inline uintptr_t CallSetAimRotationCount = 0x79C;
 
     // ---- Bones ----
-    inline uintptr_t Head                = 0x6A8;
-    inline uintptr_t Spine               = 0x6B8;
-    inline uintptr_t Hip                 = 0x6B0;
-    inline uintptr_t Root                = 0x6D0;
-    inline uintptr_t lHand               = 0x728;
-    inline uintptr_t rHand               = 0x720;
-    inline uintptr_t lElbow              = 0x738;
-    inline uintptr_t rElbow              = 0x730;
-    inline uintptr_t lShoulder           = 0x710;
-    inline uintptr_t rShoulder           = 0x718;
-    inline uintptr_t lAnkle              = 0x6E0;
-    inline uintptr_t rAnkle              = 0x6E8;
-    inline uintptr_t lToe                = 0x6F0;
-    inline uintptr_t rToe                = 0x6F8;
+    inline uintptr_t Head                = 0x0;
+    inline uintptr_t Spine               = 0x0;
+    inline uintptr_t Hip                 = 0x0;
+    inline uintptr_t Root                = 0x0;
+    inline uintptr_t lHand               = 0x0;
+    inline uintptr_t rHand               = 0x0;
+    inline uintptr_t lElbow              = 0x0;
+    inline uintptr_t rElbow              = 0x0;
+    inline uintptr_t lShoulder           = 0x0;
+    inline uintptr_t rShoulder           = 0x0;
+    inline uintptr_t lAnkle              = 0x0;
+    inline uintptr_t rAnkle              = 0x0;
+    inline uintptr_t lToe                = 0x0;
+    inline uintptr_t rToe                = 0x0;
 
     // ---- Weapon ----
-    inline uintptr_t InventoryManager    = 0x748;
+    inline uintptr_t InventoryManager    = 0x0;
     inline uintptr_t Weapon              = 0x608;
     inline uintptr_t Player_ActiveUISightingWeapon = 0x608;
     inline uintptr_t Player_WeaponOnHand = 0x17E8;
-    inline uintptr_t Item                = 0xA0;
-    inline uintptr_t WeaponComponent     = 0x80;
+    inline uintptr_t Item                = 0x0;
+    inline uintptr_t WeaponComponent     = 0x0;
     inline uintptr_t ItemData            = 0x28;
     inline uintptr_t ItemData_WeaponId   = 0x40;
-    inline uintptr_t NoRecoil            = 0x18;
+    inline uintptr_t NoRecoil            = 0x0;
     inline uintptr_t Weapon_Data         = 0x98;
     inline uintptr_t WeaponData_Type     = 0x64;
     inline uintptr_t WeaponData_AimType  = 0xC8;
@@ -118,19 +118,19 @@ namespace Offsets {
     inline uintptr_t isKnocked           = 0x10;
 
     // ---- Misc ----
-    inline uintptr_t GhostHack           = 0x814;
-    inline uintptr_t PlayerAttributes    = 0x770;
-    inline uintptr_t ShootNoReload       = 0x111;
+    inline uintptr_t GhostHack           = 0x0;
+    inline uintptr_t PlayerAttributes    = 0x0;
+    inline uintptr_t ShootNoReload       = 0x0;
 
     // ---- Transform ----
-    inline uintptr_t transformValue      = 0x10;
-    inline uintptr_t transformObjValue   = 0x10;
-    inline uintptr_t indexValue          = 0x40;
-    inline uintptr_t matrixValue         = 0x38;
-    inline uintptr_t matrixListValue     = 0x18;
-    inline uintptr_t matrixIndicesValue  = 0x20;
-    inline uintptr_t resultValue         = 0x30;
-    inline uintptr_t tMatrixValue        = 0x30;
+    inline uintptr_t transformValue      = 0x0;
+    inline uintptr_t transformObjValue   = 0x0;
+    inline uintptr_t indexValue          = 0x0;
+    inline uintptr_t matrixValue         = 0x0;
+    inline uintptr_t matrixListValue     = 0x0;
+    inline uintptr_t matrixIndicesValue  = 0x0;
+    inline uintptr_t resultValue         = 0x0;
+    inline uintptr_t tMatrixValue        = 0x0;
 
     // Selected-version fields; MAX INDIA defaults preserve existing behavior.
     inline uintptr_t Feet = Root;
@@ -261,20 +261,20 @@ namespace Offsets {
 
 namespace bone {
     inline uintptr_t HedColider          = 0x740;
-    inline uintptr_t Head                = 0x6A8;
-    inline uintptr_t Spine               = 0x6B8;
-    inline uintptr_t Hip                 = 0x6B0;
-    inline uintptr_t Root                = 0x6D0;
-    inline uintptr_t lHand               = 0x728;
-    inline uintptr_t rHand               = 0x720;
-    inline uintptr_t lElbow              = 0x738;
-    inline uintptr_t rElbow              = 0x730;
-    inline uintptr_t lShoulder           = 0x710;
-    inline uintptr_t rShoulder           = 0x718;
-    inline uintptr_t lAnkle              = 0x6E0;
-    inline uintptr_t rAnkle              = 0x6E8;
-    inline uintptr_t lToe                = 0x6F0;
-    inline uintptr_t rToe                = 0x6F8;
+    inline uintptr_t Head                = 0x0;
+    inline uintptr_t Spine               = 0x0;
+    inline uintptr_t Hip                 = 0x0;
+    inline uintptr_t Root                = 0x0;
+    inline uintptr_t lHand               = 0x0;
+    inline uintptr_t rHand               = 0x0;
+    inline uintptr_t lElbow              = 0x0;
+    inline uintptr_t rElbow              = 0x0;
+    inline uintptr_t lShoulder           = 0x0;
+    inline uintptr_t rShoulder           = 0x0;
+    inline uintptr_t lAnkle              = 0x0;
+    inline uintptr_t rAnkle              = 0x0;
+    inline uintptr_t lToe                = 0x0;
+    inline uintptr_t rToe                = 0x0;
 
     inline void Nullify() {
         HedColider = 0;

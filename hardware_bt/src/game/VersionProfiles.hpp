@@ -109,84 +109,84 @@ struct OffsetValues {
 struct Profile { const char* label; const char* version; const char* package; OffsetValues offsets; };
 
 inline constexpr Profile MaxIndia {"MAX INDIA","2.133.1","com.dts.freefiremax",{
-    0xAD68E18, // GameFacade_TypeInfo: current working MAX INDIA
-    0xAD68E18, // GameFacade: current working MAX INDIA
+    0x0, // GameFacade_TypeInfo: current working MAX INDIA
+    0x0, // GameFacade: current working MAX INDIA
     0xB8, // Staticfield: current working MAX INDIA
     0xB8, // StaticGameFacade: current working MAX INDIA
     0x80, // BaseGame_HasInited: current working MAX INDIA
     0x8C, // BaseGame_MatchEnd: current working MAX INDIA
-    0xCC, // MatchIsRunning: current working MAX INDIA
+    0x0, // MatchIsRunning: current working MAX INDIA
     0x90, // CurrentMatch: current working MAX INDIA
-    0xD8, // localPlayer: current working MAX INDIA
-    0xD8, // LocalPlayer: current working MAX INDIA
+    0x0, // localPlayer: current working MAX INDIA
+    0x0, // LocalPlayer: current working MAX INDIA
     0x100, // CurrentObserve: current working MAX INDIA
     0x30, // ObserverPlayer: current working MAX INDIA
-    0xC0, // Dictionary: current working MAX INDIA
-    0xC0, // DictionaryEntities: current working MAX INDIA
+    0x0, // Dictionary: current working MAX INDIA
+    0x0, // DictionaryEntities: current working MAX INDIA
     0xC8, // LDictionaryEntities: current working MAX INDIA
     0xD8, // CameraBase: current working MAX INDIA
     0x20, // Camera: current working MAX INDIA
     0x10, // IntPtrCam: current working MAX INDIA
-    0x100, // Matrix: current working MAX INDIA
-    0x698, // FollowCamera: current working MAX INDIA
+    0x0, // Matrix: current working MAX INDIA
+    0x0, // FollowCamera: current working MAX INDIA
     0x3F0, // MainCameraTransform: current working MAX INDIA
-    0x7C, // Player_IsDead: current working MAX INDIA
-    0x7C, // Player_isdead: current working MAX INDIA
+    0x0, // Player_IsDead: current working MAX INDIA
+    0x0, // Player_isdead: current working MAX INDIA
     0x70, // Player_Data: current working MAX INDIA
     0x70, // GetCurHP: current working MAX INDIA
     0x10, // GetCur: current working MAX INDIA
     0x18, // entryAddr: current working MAX INDIA
     0x10, // enemyList: current working MAX INDIA
     0x20, // HP: current working MAX INDIA
-    0x18, // Health: current working MAX INDIA
-    0x4A8, // IsClientBot: current working MAX INDIA
-    0x4A8, // IsBot: current working MAX INDIA
-    0x498, // NamePtr: current working MAX INDIA
-    0x498, // Player_Name: current working MAX INDIA
-    0x778, // AvatarManager: current working MAX INDIA
-    0x138, // UmaAvatarSimple: current working MAX INDIA
-    0x138, // Avatar: current working MAX INDIA
-    0x101, // IsVisible: current working MAX INDIA
-    0x101, // Avatar_IsVisible: current working MAX INDIA
-    0x28, // UmaData: current working MAX INDIA
-    0x28, // Avatar_Data: current working MAX INDIA
+    0x0, // Health: current working MAX INDIA
+    0x0, // IsClientBot: current working MAX INDIA
+    0x0, // IsBot: current working MAX INDIA
+    0x0, // NamePtr: current working MAX INDIA
+    0x0, // Player_Name: current working MAX INDIA
+    0x0, // AvatarManager: current working MAX INDIA
+    0x0, // UmaAvatarSimple: current working MAX INDIA
+    0x0, // Avatar: current working MAX INDIA
+    0x0, // IsVisible: current working MAX INDIA
+    0x0, // Avatar_IsVisible: current working MAX INDIA
+    0x0, // UmaData: current working MAX INDIA
+    0x0, // Avatar_Data: current working MAX INDIA
     0x81, // UmaData_IsTeam: current working MAX INDIA
     0x81, // Avatar_Data_IsTeam: current working MAX INDIA
-    0x61C, // AimRotation: current working MAX INDIA
+    0x0, // AimRotation: current working MAX INDIA
     0x80, // Colider_Field: current working MAX INDIA
     0x740, // HedColider: current working MAX INDIA
-    0xE58, // aimInfo: current working MAX INDIA
-    0x4C, // startPos: current working MAX INDIA
+    0x0, // aimInfo: current working MAX INDIA
+    0x0, // startPos: current working MAX INDIA
     0x40, // raycast: current working MAX INDIA
-    0x850, // isFiring: current working MAX INDIA
-    0x850, // sAim1: current working MAX INDIA
-    0xE58, // sAim2: current working MAX INDIA
-    0x4C, // sAim3: current working MAX INDIA
+    0x0, // isFiring: current working MAX INDIA
+    0x0, // sAim1: current working MAX INDIA
+    0x0, // sAim2: current working MAX INDIA
+    0x0, // sAim3: current working MAX INDIA
     0x40, // sAim4: current working MAX INDIA
     0x79C, // CallSetAimRotationCount: current working MAX INDIA
-    0x6A8, // Head: current working MAX INDIA
-    0x6B8, // Spine: current working MAX INDIA
-    0x6B0, // Hip: current working MAX INDIA
-    0x6D0, // Root: current working MAX INDIA
-    0x728, // lHand: current working MAX INDIA
-    0x720, // rHand: current working MAX INDIA
-    0x738, // lElbow: current working MAX INDIA
-    0x730, // rElbow: current working MAX INDIA
-    0x710, // lShoulder: current working MAX INDIA
-    0x718, // rShoulder: current working MAX INDIA
-    0x6E0, // lAnkle: current working MAX INDIA
-    0x6E8, // rAnkle: current working MAX INDIA
-    0x6F0, // lToe: current working MAX INDIA
-    0x6F8, // rToe: current working MAX INDIA
-    0x748, // InventoryManager: current working MAX INDIA
+    0x0, // Head: current working MAX INDIA
+    0x0, // Spine: current working MAX INDIA
+    0x0, // Hip: current working MAX INDIA
+    0x0, // Root: current working MAX INDIA
+    0x0, // lHand: current working MAX INDIA
+    0x0, // rHand: current working MAX INDIA
+    0x0, // lElbow: current working MAX INDIA
+    0x0, // rElbow: current working MAX INDIA
+    0x0, // lShoulder: current working MAX INDIA
+    0x0, // rShoulder: current working MAX INDIA
+    0x0, // lAnkle: current working MAX INDIA
+    0x0, // rAnkle: current working MAX INDIA
+    0x0, // lToe: current working MAX INDIA
+    0x0, // rToe: current working MAX INDIA
+    0x0, // InventoryManager: current working MAX INDIA
     0x608, // Weapon: current working MAX INDIA
     0x608, // Player_ActiveUISightingWeapon: current working MAX INDIA
     0x17E8, // Player_WeaponOnHand: current working MAX INDIA
-    0xA0, // Item: current working MAX INDIA
-    0x80, // WeaponComponent: current working MAX INDIA
+    0x0, // Item: current working MAX INDIA
+    0x0, // WeaponComponent: current working MAX INDIA
     0x28, // ItemData: current working MAX INDIA
     0x40, // ItemData_WeaponId: current working MAX INDIA
-    0x18, // NoRecoil: current working MAX INDIA
+    0x0, // NoRecoil: current working MAX INDIA
     0x98, // Weapon_Data: current working MAX INDIA
     0x64, // WeaponData_Type: current working MAX INDIA
     0xC8, // WeaponData_AimType: current working MAX INDIA
@@ -194,18 +194,18 @@ inline constexpr Profile MaxIndia {"MAX INDIA","2.133.1","com.dts.freefiremax",{
     0x1D60, // PhyXdata: current working MAX INDIA
     0x20, // maybeDead: current working MAX INDIA
     0x10, // isKnocked: current working MAX INDIA
-    0x814, // GhostHack: current working MAX INDIA
-    0x770, // PlayerAttributes: current working MAX INDIA
-    0x111, // ShootNoReload: current working MAX INDIA
-    0x10, // transformValue: current working MAX INDIA
-    0x10, // transformObjValue: current working MAX INDIA
-    0x40, // indexValue: current working MAX INDIA
-    0x38, // matrixValue: current working MAX INDIA
-    0x18, // matrixListValue: current working MAX INDIA
-    0x20, // matrixIndicesValue: current working MAX INDIA
-    0x30, // resultValue: current working MAX INDIA
-    0x30, // tMatrixValue: current working MAX INDIA
-    0x6D0, // Feet: current working MAX INDIA
+    0x0, // GhostHack: current working MAX INDIA
+    0x0, // PlayerAttributes: current working MAX INDIA
+    0x0, // ShootNoReload: current working MAX INDIA
+    0x0, // transformValue: current working MAX INDIA
+    0x0, // transformObjValue: current working MAX INDIA
+    0x0, // indexValue: current working MAX INDIA
+    0x0, // matrixValue: current working MAX INDIA
+    0x0, // matrixListValue: current working MAX INDIA
+    0x0, // matrixIndicesValue: current working MAX INDIA
+    0x0, // resultValue: current working MAX INDIA
+    0x0, // tMatrixValue: current working MAX INDIA
+    0x0, // Feet: current working MAX INDIA
     0x0, // CurrentGame: current working MAX INDIA
     0x1AA4, // CurrentAimRotation: current working MAX INDIA
 }};

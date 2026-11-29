@@ -26,6 +26,7 @@
 #include "../../includes/ix_rt_offsets.h"
 #include "Offsets.h"
 #include <cstdio>
+#include <cstdlib>
 
 namespace server_offsets {
 
@@ -135,19 +136,58 @@ inline Report apply() {
     return report;
 }
 
+// The offsets without which nothing can work. These used to be baked
+// into the binary; now they are nulled and MUST arrive from the server,
+// exactly as InvisibleX does it. If the panel does not send them the
+// client has nothing to run on, so it fail-closes with the precise list
+// rather than running broken -- a reverser who pulls the .so apart finds
+// zeros here, not a working offset table.
+struct Critical { const char* name; const uintptr_t* value; };
+
+inline bool verify_critical() {
+    const Critical required[] = {
+        {"GameFacade",     &Offsets::GameFacade},
+        {"MatchIsRunning", &Offsets::MatchIsRunning},
+        {"localPlayer",    &Offsets::localPlayer},
+        {"Dictionary",     &Offsets::Dictionary},
+        {"Health",         &Offsets::Health},
+        {"Matrix",         &Offsets::Matrix},
+        {"Head",           &Offsets::Head},
+        {"aimInfo",        &Offsets::aimInfo},
+        {"startPos",       &Offsets::startPos},
+    };
+    bool ok = true;
+    for (const auto& c : required) {
+        if (*c.value == 0) {
+            std::printf("  [MISSING] %s is 0 -- the panel did not send it\n", c.name);
+            ok = false;
+        }
+    }
+    return ok;
+}
+
 // Called from main() after the static profile is applied.
 inline void apply_and_report() {
     if (!ix_rt().ready.load(std::memory_order_acquire)) {
-        std::puts("Offsets: server set not available; using the built-in MAX INDIA profile");
-        return;
+        // No server set at all. The static profile no longer carries the
+        // core offsets (they are nulled in the binary), so there is
+        // nothing to fall back to -- say so plainly and stop.
+        std::puts("Offsets: no server set received. This build carries no offsets of");
+        std::puts("its own by design; they come from the licence. Nothing to run on.");
+        std::exit(EXIT_FAILURE);
     }
     const Report report = apply();
-    std::printf("Offsets: %u from server, %u kept from the built-in profile\n",
-                report.applied, report.skipped);
+    std::printf("Offsets: %u from server (binary itself carries none of the server set)\n",
+                report.applied);
     std::printf("Aim Silent direction field: %s\n",
                 report.silent_aim_dir
                     ? "from server (SilentAimDir)"
-                    : "server sent none; using the profile's raycast field");
+                    : "NOT sent by server -- Aim Silent will be inactive");
+    if (!verify_critical()) {
+        std::puts("Offsets: essential offsets are missing from the licence (listed above).");
+        std::puts("Configure them in the panel for this product. Stopping.");
+        std::exit(EXIT_FAILURE);
+    }
     // Make the licence gate visible at startup rather than only as a
     // locked tab, so a denied feature is obvious before the menu opens.
     if (!ix_feat_has_block())
