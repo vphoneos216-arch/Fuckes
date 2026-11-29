@@ -784,19 +784,6 @@ namespace data {
             }
             if (headWorld == Vector3::Zero()) {chain.reject(offset_chain_debug::HeadPosition,enemy,headTF,Offsets::Head);continue;}
 
-            // Head collider node: best-effort, never rejects the target.
-            // Silent Collider uses this in preference to the head bone
-            // because it is the volume the game's own raycast tests.
-            Vector3 headColliderWorld = Vector3::Zero();
-            {
-                const auto colliderTF = GetPlayerHeadColliderTF(enemy);
-                if (is_valid_ptr(colliderTF)) {
-                    headColliderWorld = GetNodePosition(colliderTF);
-                    if (headColliderWorld == Vector3::Zero())
-                        headColliderWorld = GetNodePosition(colliderTF); // retry once
-                }
-            }
-
             auto spineTF = GetPlayerSpineTF(enemy);
             Vector3 spineWorld = Vector3::Zero();
             if (is_valid_ptr(spineTF)) {
@@ -862,7 +849,6 @@ namespace data {
             pd.Head       = headScreen;
             pd.Toe        = feetScreen;
             pd.headWorld  = headWorld;
-            pd.headColliderWorld = headColliderWorld;
             pd.spineWorld = spineWorld;
             pd.neckWorld  = neckWorld;
             for (int b = 0; b < BONE_COUNT; b++) { pd.skelBones[b] = skelScreen[b]; pd.skelOk[b] = skelOk[b]; }

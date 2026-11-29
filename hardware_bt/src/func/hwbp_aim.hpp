@@ -98,14 +98,21 @@ class Controller {
             if(!finite(screen)||screen.x<1||screen.y<1||screen.x>=g_sw||screen.y>=g_sh)continue;
             const float radius=std::hypot(screen.x-g_sw*0.5f,screen.y-g_sh*0.5f);
             if(radius>settings.fov)continue;
-            // Silent Collider's aim point: the head COLLIDER node when
-            // this frame read it, the head bone otherwise. The collider
-            // is the volume the game's own raycast resolves against; the
-            // bone pivot sits at the skull/neck joint, which is close
-            // enough to the neck/collar volume that an exact hit on it
-            // can register as a body hit instead of a head hit.
-            const Vector3 aimHead=(finite(player.headColliderWorld)&&player.headColliderWorld!=Vector3::Zero())
-                ?player.headColliderWorld:player.headWorld;
+            // Silent Collider's aim point: the head BONE, lifted by
+            // hook.h's own +0.04f skull constant (UpdateSilentAimFast
+            // applies exactly this for head shots). The bone pivot sits
+            // at the skull/neck joint, so aiming dead on it can resolve
+            // against the neck/collar volume and read as a body hit --
+            // the lift is hook.h's answer to that, and it is a verified
+            // constant from there rather than a number of my own.
+            //
+            // An earlier version of this preferred a "head collider"
+            // position read from Offsets::HedColider. That was wrong:
+            // hook.h uses that offset as a POINTER field, not a bone
+            // transform, so the position was garbage and it poisoned the
+            // aim point for every feature that reads headWorld here.
+            Vector3 aimHead=player.headWorld;
+            aimHead.y+=0.04f;
             if(player.addr==locked_){eligible=true;locked_world=point;locked_radius=radius;locked_head=aimHead;}
             if(radius<best_radius){best=player.addr;best_radius=radius;world=point;headWorld=aimHead;}
         }

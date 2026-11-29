@@ -132,8 +132,10 @@ private:
     // eligibility filters, and the same head-collider-then-head-bone
     // preference. Aim Silent and the aim features therefore never
     // disagree about which enemy is the target.
-    bool select_target(Vector3& headWorld, const char*& why) const {
-        const auto aim = hwbp_aim::controller().settings();
+    // aim settings are read by the caller and passed in: taking
+    // hwbp_aim's mutex while holding data::players_mutex would nest two
+    // unrelated locks in an order nothing else uses.
+    bool select_target(const hwbp_aim::Settings& aim, Vector3& headWorld, const char*& why) const {
         std::lock_guard<std::mutex> lock(data::players_mutex);
         const data::TouchFrame frame = data::touchFrame;
         float best_radius = aim.fov;
@@ -141,9 +143,11 @@ private:
         for (const auto& player : data::players) {
             if (!player.addr || player.curHP <= 0 || !player.isVisible ||
                 player.isKnocked || player.distance > aim.range) continue;
-            const Vector3 head = (finite3(player.headColliderWorld) &&
-                                  player.headColliderWorld != Vector3::Zero())
-                                 ? player.headColliderWorld : player.headWorld;
+            // Head BONE. Offsets::HedColider is a pointer field in
+            // hook.h, not a transform, so there is no collider position
+            // to prefer here -- the skull lift below is hook.h's own
+            // correction for the bone pivot sitting at the neck joint.
+            const Vector3 head = player.headWorld;
             if (!finite3(head) || head == Vector3::Zero()) continue;
             const Vector3 screen = WorldToScreenPoint(frame.view, head);
             if (!finite3(screen) || screen.x < 1 || screen.y < 1 ||
@@ -193,7 +197,8 @@ private:
 
             Vector3 headWorld = Vector3::Zero();
             const char* why = "No target in FOV";
-            if (!select_target(headWorld, why)) {
+            const auto aim = hwbp_aim::controller().settings();
+            if (!select_target(aim, headWorld, why)) {
                 hold(why);
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 continue;

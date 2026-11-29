@@ -24,6 +24,17 @@
 // field is exactly the visible out-of-band write the breakpoint exists
 // to avoid, so it is not here as a safety net.
 
+    // Per-thread backends (TWT, DitPro) have no all-threads scope, so the
+    // watchpoint has to be placed thread by thread -- and the target has
+    // hundreds of threads. Arming every one of them floods the driver with
+    // installs and per-tick overrides and starves the game, so the fan-out
+    // is bounded. Threads are taken lowest-tid-first: the main thread's tid
+    // equals the pid and the engine/render threads are created early, so the
+    // low end of the list is where the aim and shot code actually runs.
+    // This is a heuristic, not a guarantee -- Paradise and NB9 do not need
+    // it because both arm process-wide in a single call.
+    static constexpr size_t kSilentThreadCap = 32;
+
     static inline uint64_t silent_float_bits(float value) {
         uint32_t bits = 0;
         std::memcpy(&bits, &value, sizeof(bits));
@@ -117,8 +128,9 @@
                 // stores the direction is not known ahead of time, so every
                 // live thread gets one. ENOSPC on some threads is tolerated
                 // as long as at least one armed.
-                const auto tids = native_thread_ids();
+                auto tids = native_thread_ids();   // already sorted ascending
                 if (tids.empty()) return silent_bp_fail("Aim Silent TWT thread enumeration", ESRCH);
+                if (tids.size() > kSilentThreadCap) tids.resize(kSilentThreadCap);
                 for (pid_t tid : tids) {
                     twt_bp::Install request{};
                     request.pid     = tid;
@@ -182,8 +194,10 @@
         if (!ditpro_connected || !ditpro_driver) return silent_bp_fail("Aim Silent DitPro driver", ENODEV);
         if (silent_bp_addr_ != address) {
             silent_bp_release_locked();
-            const auto tids = ditpro::Driver::all_tids(pid);
+            auto tids = ditpro::Driver::all_tids(pid);
             if (tids.empty()) return silent_bp_fail("Aim Silent DitPro thread enumeration", ESRCH);
+            std::sort(tids.begin(), tids.end());
+            if (tids.size() > kSilentThreadCap) tids.resize(kSilentThreadCap);
             errno = 0;
             for (int tid : tids)
                 if (ditpro_driver->bp_install_typed(tid, address, ditpro::kTypeWrite, 4))
