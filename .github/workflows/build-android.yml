@@ -123,7 +123,7 @@ jobs:
         with:
           name: InvisibleX-debug
           path: android-app/${{ steps.apks.outputs.debug_apk }}
-          retention-days: 30
+          retention-days: 1
 
       - name: Upload release APK artifact (unsigned)
         if: steps.apks.outputs.release_apk != ''
@@ -131,7 +131,7 @@ jobs:
         with:
           name: InvisibleX-release-unsigned
           path: android-app/${{ steps.apks.outputs.release_apk }}
-          retention-days: 30
+          retention-days: 1
 
       - name: Also push APKs to dist-android branch
         # Actions artifacts live on Azure blob storage, which isn't reachable
