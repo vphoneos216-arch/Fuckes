@@ -67,6 +67,13 @@
             silent_paradise_index_ = static_cast<uint32_t>(total);
             configs[total++] = {silent_bp_want_addr_, PARADISE_BP_WRITE, 12, PARADISE_BP_ALL_THREADS, 0};
         }
+        // Aim Collider's point joins the same set. Length 8, not 12: this
+        // one watches a pointer field, where Aim Silent watches a Vector3.
+        collider_paradise_index_ = 0;
+        if (collider_bp_want_addr_ && total < PARADISE_BP_MAX_POINTS) {
+            collider_paradise_index_ = static_cast<uint32_t>(total);
+            configs[total++] = {collider_bp_want_addr_, PARADISE_BP_WRITE, 8, PARADISE_BP_ALL_THREADS, 0};
+        }
         if (!total) {
             if (paradise_bp_ready()) paradise->hwbp_remove();
             bp_hardware_active = false;

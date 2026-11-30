@@ -32,6 +32,7 @@
 #include "func/hwbp_aim.hpp"
 #include "func/misc.hpp"
 #include "func/aim_silent.hpp"
+#include "func/aim_collider.hpp"
 #include "ix_features.h"   // licence feature gate (ix_feat_aim / ix_feat_esp)
 #include "game/data.hpp"
 #include "cfg.hpp"
@@ -604,6 +605,17 @@ namespace ui::menu {
             auto silent_settings = silent.settings();
             if (wc::Checkbox("Aim Silent", &silent_settings.enabled))
                 silent.configure(silent_settings);
+        }
+
+        // Aim Collider: its own write watchpoint on the enemy's collider
+        // pointer field (func/aim_collider.hpp). Separate from Aim Silent's
+        // and from the aim engine's execute points, so it costs none of
+        // their slots and can run alongside both.
+        {
+            auto& collider = aim_collider::controller();
+            auto collider_settings = collider.settings();
+            if (wc::Checkbox("Aim Collider", &collider_settings.enabled))
+                collider.configure(collider_settings);
         }
 
         // Fire Check toggle removed -- it's Aimbot (X) only now, and

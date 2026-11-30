@@ -19,7 +19,7 @@ struct Settings {
     //                        aim. One breakpoint each, so both can be on.
     bool x=false, y=false, fire_check=true, draw_fov=true;
     int x_option=0, y_option=0, bone=0;
-    float fov=200, range=250, lead_ms=16;
+    float fov=200, range=250, lead_ms=0;   // lead unused: X and Y both aim at the real sample
 };
 struct Point {uint64_t rva=0; bool quaternion=false;};
 

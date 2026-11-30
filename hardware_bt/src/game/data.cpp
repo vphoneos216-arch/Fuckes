@@ -792,8 +792,17 @@ namespace data {
                     spineWorld = GetNodePosition(spineTF); // retry once
                 }
             }
-            if (spineWorld == Vector3::Zero()) spineWorld = headWorld;
-            Vector3 neckWorld = Vector3::Lerp(headWorld, spineWorld, 0.35f);
+            // Deliberately NOT falling back to headWorld here. Substituting
+            // the head for an unreadable spine means picking "chest" and
+            // getting a head shot -- a wrong-bone hit, which is exactly what
+            // "chest mein to chest mein" rules out. Left at Zero instead, and
+            // hwbp_aim's select() skips a target whose chosen bone is Zero
+            // rather than shooting the wrong part. The read is already
+            // retried twice above, so this is rare.
+            // neckWorld still needs a usable second point to interpolate
+            // towards, so it uses the head only when the spine is missing.
+            const Vector3 neckAnchor = (spineWorld == Vector3::Zero()) ? headWorld : spineWorld;
+            Vector3 neckWorld = Vector3::Lerp(headWorld, neckAnchor, 0.35f);
 
             auto feetTF = GetPlayerPeTF(enemy);
             if (!is_valid_ptr(feetTF)) {chain.reject(offset_chain_debug::FeetTransform,enemy,feetTF,Offsets::Feet);continue;}

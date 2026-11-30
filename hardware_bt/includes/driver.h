@@ -232,6 +232,18 @@ private:
     std::vector<uintptr_t> paradise_exec_points_;
     uintptr_t silent_bp_want_addr_ = 0;
     uint32_t silent_paradise_index_ = 0;
+    // Aim Collider write-watchpoint state (driver_collider_breakpoint.inl).
+    // Independent of Aim Silent's: a different field, a different length
+    // (8, a pointer) and only x0 is overridden, so both can be armed at
+    // the same time.
+    uintptr_t collider_bp_addr_ = 0;
+    uintptr_t collider_bp_want_addr_ = 0;
+    uint32_t collider_paradise_index_ = 0;
+    uint64_t collider_bp_value_ = 0;
+    std::vector<uint64_t> collider_twt_handles_;
+    std::vector<int> collider_ditpro_tids_;
+    const char* collider_bp_stage_ = "Aim Collider off";
+    int collider_bp_error_ = 0;
     std::vector<uint64_t> silent_twt_handles_;
     std::vector<int> silent_ditpro_tids_;
     const char* silent_bp_stage_ = "Aim Silent off";
@@ -1347,6 +1359,7 @@ public:
     #include "driver_twt_breakpoints.inl"
     #include "driver_native_breakpoints.inl"
     #include "driver_silent_breakpoint.inl"
+    #include "driver_collider_breakpoint.inl"
 
     // Legacy aim/hook entry points stay disabled. New HWBP X/Y uses the owned
     // native adapter above, so legacy code cannot bypass its cleanup tracking.

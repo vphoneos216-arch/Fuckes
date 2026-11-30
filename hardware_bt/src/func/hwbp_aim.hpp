@@ -239,8 +239,18 @@ class Controller {
             // leaving the match disarms the breakpoints outright.
             status.text="Target sample stale; previous write held";return;
         }
+        // Aimbot (X) now aims at the REAL sampled bone position, with no
+        // velocity extrapolation -- the same change that fixed Silent
+        // Collider, for the same reason, written out below for Y. Lead
+        // multiplies a noisy velocity estimate (strafing, jump-shooting,
+        // direction changes) by a time delta and adds that error on top of
+        // a good sample; against a bone-sized target that is precisely the
+        // small inconsistent overshoot that reads as "aim goes to the
+        // target but connects with the body". motion_.observe() is still
+        // called so the tracker keeps its history for status purposes.
+        // Still observed and reported in status, just not used to aim.
         const auto velocity=motion_.observe({world.x,world.y,world.z},frame.sequence,sample);
-        const auto lead=predicted({world.x,world.y,world.z},velocity,now-sample,settings.lead_ms);
+        const std::array<float,3> lead{world.x,world.y,world.z};
         const Vector3 target{lead[0],lead[1],lead[2]};
         if(!finite(target)){target_wait(settings,pid,base,status,"Invalid target prediction");return;}
         std::array<float,3> dir{};

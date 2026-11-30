@@ -42,11 +42,21 @@ struct PlayerData {
         for (int i = 0; i < BONE_COUNT; i++) { skelBones[i] = Vector3::Zero(); skelOk[i] = false; }
     }
 
+    // Aim point for the selected bone. Head carries hook.h's literal
+    // +0.04f skull lift (UpdateSilentAimFast uses exactly this): the head
+    // bone's pivot sits down at the skull/neck joint, so aiming dead on it
+    // resolves against the neck/collar volume and registers as a body hit.
+    // Neck and chest are returned as-is -- they are already inside their
+    // own volumes and need no correction.
     Vector3 getTargetWorld(int targetPos) const {
         switch (targetPos) {
             case 1:  return neckWorld;
             case 2:  return spineWorld;
-            default: return headWorld;
+            default: {
+                Vector3 head = headWorld;
+                head.y += 0.04f;
+                return head;
+            }
         }
     }
 };
